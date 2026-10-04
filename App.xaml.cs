@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace NovaVpn;
@@ -29,7 +30,6 @@ public partial class App : Application
             Directory.CreateDirectory(LogDirectory);
             Log($"Starting NOVA VPN. OS={Environment.OSVersion}; Runtime={Environment.Version}; 64bit={Environment.Is64BitProcess}");
 
-            // Avoid startup failures caused by incompatible GPU/WPF hardware acceleration.
             RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
 
             base.OnStartup(e);
@@ -42,6 +42,11 @@ public partial class App : Application
         catch (Exception ex)
         {
             HandleException("Startup", ex);
+            MessageBox.Show(
+                BuildUserMessage(ex),
+                "NOVA VPN — ошибка запуска",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
             Shutdown(1);
         }
     }
@@ -51,7 +56,7 @@ public partial class App : Application
         HandleException("Dispatcher", e.Exception);
         MessageBox.Show(
             BuildUserMessage(e.Exception),
-            "NOVA VPN — ошибка запуска",
+            "NOVA VPN — ошибка",
             MessageBoxButton.OK,
             MessageBoxImage.Error);
         e.Handled = true;
@@ -87,14 +92,15 @@ public partial class App : Application
         }
         catch
         {
-            // Logging must never prevent the application from starting.
         }
     }
 
     private static string BuildUserMessage(Exception ex)
     {
         var inner = ex.InnerException;
-        var details = inner is null ? ex.Message : $"{ex.Message}{Environment.NewLine}{Environment.NewLine}Причина: {inner.Message}";
+        var details = inner is null
+            ? ex.Message
+            : $"{ex.Message}{Environment.NewLine}{Environment.NewLine}Причина: {inner.Message}";
 
         return $"NOVA VPN не смогла запуститься.{Environment.NewLine}{Environment.NewLine}" +
                $"{details}{Environment.NewLine}{Environment.NewLine}" +
