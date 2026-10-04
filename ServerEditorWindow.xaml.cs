@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using Microsoft.Win32;
 
 namespace NovaVpn;
 
@@ -17,6 +16,7 @@ public partial class ServerEditorWindow : Window
         InitializeComponent();
         Server = server;
         NameBox.Text = server.Name;
+        GroupBox.Text = string.IsNullOrWhiteSpace(server.Group) ? "Мои серверы" : server.Group;
         CountryBox.Text = server.Country;
         CityBox.Text = server.City;
         HostBox.Text = server.Host;
@@ -26,11 +26,9 @@ public partial class ServerEditorWindow : Window
 
         foreach (ComboBoxItem item in ProtocolBox.Items)
             if (string.Equals(item.Content?.ToString(), server.Protocol, StringComparison.OrdinalIgnoreCase))
-            {
                 ProtocolBox.SelectedItem = item;
-                break;
-            }
-        ProtocolBox.SelectedIndex = ProtocolBox.SelectedIndex < 0 ? 0 : ProtocolBox.SelectedIndex;
+
+        if (ProtocolBox.SelectedIndex < 0) ProtocolBox.SelectedIndex = 0;
         UpdateConfigText();
     }
 
@@ -74,11 +72,12 @@ public partial class ServerEditorWindow : Window
 
         if (!int.TryParse(PortBox.Text, out var port) || port is < 1 or > 65535)
         {
-            System.Windows.MessageBox.Show("Укажите корректный порт от 1 до 65535.", "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Information);
+            System.Windows.MessageBox.Show("Укажите порт от 1 до 65535.", "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         Server.Name = NameBox.Text.Trim();
+        Server.Group = string.IsNullOrWhiteSpace(GroupBox.Text) ? "Мои серверы" : GroupBox.Text.Trim();
         Server.Country = CountryBox.Text.Trim().ToUpperInvariant();
         Server.City = CityBox.Text.Trim();
         Server.Host = HostBox.Text.Trim();
