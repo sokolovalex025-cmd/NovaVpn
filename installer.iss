@@ -18,7 +18,7 @@ ArchitecturesInstallIn64BitMode=x64
 ArchitecturesAllowed=x64compatible
 PrivilegesRequired=admin
 UninstallDisplayIcon={app}\{#MyAppExeName}
-WizardStyle=modern
+WizardStyle=modern\nSetupIconFile=nova.ico
 DisableProgramGroupPage=yes
 
 [Files]
