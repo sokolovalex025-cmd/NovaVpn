@@ -1,196 +1,78 @@
 <Window x:Class="NovaVpn.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="NOVA VPN" Width="1260" Height="780" MinWidth="1050" MinHeight="650"
-        WindowStartupLocation="CenterScreen" Background="#07111F">
+        Title="NOVA VPN" Width="1320" Height="820" MinWidth="1120" MinHeight="680"
+        WindowStartupLocation="CenterScreen" Background="#06101D">
     <Window.Resources>
-        <Style TargetType="Button">
-            <Setter Property="Margin" Value="0,0,0,10"/>
-            <Setter Property="Padding" Value="16,10"/>
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="Background" Value="#14253A"/>
-            <Setter Property="BorderBrush" Value="#28527D"/>
-            <Setter Property="BorderThickness" Value="1"/>
-        </Style>
-        <Style TargetType="TextBox">
-            <Setter Property="Foreground" Value="#EAF4FF"/>
-            <Setter Property="Background" Value="#0D1A2A"/>
-            <Setter Property="BorderBrush" Value="#294766"/>
-            <Setter Property="Padding" Value="10,8"/>
-            <Setter Property="FontSize" Value="14"/>
-        </Style>
-        <Style TargetType="ListBox">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-        </Style>
+        <Style TargetType="Button"><Setter Property="Margin" Value="0,0,0,10"/><Setter Property="Padding" Value="15,10"/><Setter Property="FontSize" Value="14"/><Setter Property="Foreground" Value="#F4F9FF"/><Setter Property="Background" Value="#11243A"/><Setter Property="BorderBrush" Value="#2B5276"/><Setter Property="BorderThickness" Value="1"/></Style>
+        <Style TargetType="TextBox"><Setter Property="Foreground" Value="#EAF4FF"/><Setter Property="Background" Value="#0B1827"/><Setter Property="BorderBrush" Value="#294766"/><Setter Property="Padding" Value="10,8"/><Setter Property="FontSize" Value="14"/></Style>
+        <Style TargetType="ComboBox"><Setter Property="Foreground" Value="#EAF4FF"/><Setter Property="Background" Value="#0B1827"/><Setter Property="BorderBrush" Value="#294766"/><Setter Property="Padding" Value="8"/><Setter Property="Margin" Value="0,6,0,14"/></Style>
+        <Style TargetType="CheckBox"><Setter Property="Foreground" Value="#D9E5F1"/><Setter Property="FontSize" Value="14"/><Setter Property="Margin" Value="0,0,0,15"/></Style>
         <DataTemplate x:Key="ServerTemplate">
-            <Border Background="#0D1A2A" BorderBrush="#203A58" BorderThickness="1" CornerRadius="14" Padding="16" Margin="0,0,0,10">
+            <Border Background="#0B1929" BorderBrush="#1D3A58" BorderThickness="1" CornerRadius="15" Padding="15" Margin="0,0,0,10">
                 <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="55"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="110"/>
-                        <ColumnDefinition Width="80"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="{Binding Flag}" FontSize="32" VerticalAlignment="Center"/>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="52"/><ColumnDefinition Width="*"/><ColumnDefinition Width="145"/><ColumnDefinition Width="105"/><ColumnDefinition Width="115"/></Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="{Binding Flag}" FontSize="31" VerticalAlignment="Center"/>
                     <StackPanel Grid.Column="1">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding Name}" Foreground="White" FontSize="17" FontWeight="SemiBold"/>
-                            <TextBlock Text=" ★" Foreground="#FFD34E" FontSize="16" Margin="8,0,0,0">
-                                <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Favorite}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                            </TextBlock>
-                        </StackPanel>
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding Name}" Foreground="White" FontSize="17" FontWeight="SemiBold"/><TextBlock Text=" ★" Foreground="#FFD34E" FontSize="16" Margin="8,0,0,0"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Favorite}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock></StackPanel>
                         <TextBlock Text="{Binding Location}" Foreground="#8EA3BA" FontSize="12" Margin="0,3,0,0"/>
                         <TextBlock Text="{Binding Endpoint}" Foreground="#5E7894" FontSize="12" Margin="0,3,0,0"/>
+                        <TextBlock Text="{Binding Group}" Foreground="#4B8AB5" FontSize="11" Margin="0,3,0,0"/>
                     </StackPanel>
-                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Protocol}" Foreground="#55C8FF" FontWeight="SemiBold"/>
-                        <TextBlock Text="{Binding Provider}" Foreground="#7F93A9" FontSize="11" Margin="0,4,0,0"/>
-                    </StackPanel>
-                    <TextBlock Grid.Column="3" Text="{Binding LatencyText}" Foreground="#39E69A" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center"><TextBlock Text="{Binding Protocol}" Foreground="#55C8FF" FontWeight="SemiBold"/><TextBlock Text="{Binding Provider}" Foreground="#7F93A9" FontSize="11" Margin="0,4,0,0"/><TextBlock Text="{Binding TrafficText}" Foreground="#7691AA" FontSize="11" Margin="0,5,0,0"/></StackPanel>
+                    <StackPanel Grid.Column="3" VerticalAlignment="Center"><TextBlock Text="{Binding LatencyText}" Foreground="#39E69A" FontSize="15" FontWeight="SemiBold"/><TextBlock Text="{Binding StatusText}" Foreground="#7189A1" FontSize="11" Margin="0,4,0,0"/></StackPanel>
+                    <TextBlock Grid.Column="4" Text="{Binding ConfigText}" Foreground="#8EA3BA" FontSize="11" VerticalAlignment="Center" HorizontalAlignment="Right" TextWrapping="Wrap"/>
                 </Grid>
             </Border>
         </DataTemplate>
     </Window.Resources>
-
     <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="235"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
-
-        <Border Grid.Column="0" Background="#081525" BorderBrush="#17314C" BorderThickness="0,0,1,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="235"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Border Grid.Column="0" Background="#071423" BorderBrush="#17314C" BorderThickness="0,0,1,0">
             <Grid>
-                <StackPanel Margin="22">
-                    <StackPanel Orientation="Horizontal">
-                        <Border Width="44" Height="44" CornerRadius="12" Background="#0D2C53" BorderBrush="#21C8FF" BorderThickness="1">
-                            <TextBlock Text="N" Foreground="#39D9FF" FontSize="28" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="NOVA VPN" Foreground="White" FontSize="22" FontWeight="Bold"/>
-                            <TextBlock Text="SECURE CLIENT" Foreground="#48BFFF" FontSize="9" FontWeight="SemiBold"/>
-                        </StackPanel>
-                    </StackPanel>
-
-                    <Button Content="⌂   Главная" Click="Home_Click" HorizontalContentAlignment="Left" Margin="0,34,0,8"/>
-                    <Button Content="▣   Серверы" Click="Servers_Click" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
-                    <Button Content="▤   Конфигурации" Click="Configs_Click" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
-                    <Button Content="⌁   Диагностика" Click="Diagnostics_Click" HorizontalContentAlignment="Left" Margin="0,0,0,8"/>
+                <StackPanel Margin="20">
+                    <StackPanel Orientation="Horizontal"><Border Width="46" Height="46" CornerRadius="13" Background="#0D2C53" BorderBrush="#21C8FF"><TextBlock Text="N" Foreground="#39D9FF" FontSize="29" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><StackPanel Margin="12,0,0,0" VerticalAlignment="Center"><TextBlock Text="NOVA VPN" Foreground="White" FontSize="22" FontWeight="Bold"/><TextBlock Text="SECURE CLIENT 2.0" Foreground="#48BFFF" FontSize="9" FontWeight="SemiBold"/></StackPanel></StackPanel>
+                    <Button Content="⌂   Главная" Click="Home_Click" HorizontalContentAlignment="Left" Margin="0,32,0,7"/>
+                    <Button Content="▣   Серверы" Click="Servers_Click" HorizontalContentAlignment="Left" Margin="0,0,0,7"/>
+                    <Button Content="▤   Конфигурации" Click="Configs_Click" HorizontalContentAlignment="Left" Margin="0,0,0,7"/>
+                    <Button Content="⌁   Диагностика" Click="Diagnostics_Click" HorizontalContentAlignment="Left" Margin="0,0,0,7"/>
                     <Button Content="⚙   Настройки" Click="Settings_Click" HorizontalContentAlignment="Left"/>
-
-                    <Separator Margin="0,20,0,20" Background="#203A58"/>
+                    <Separator Margin="0,18,0,18" Background="#203A58"/>
                     <TextBlock x:Name="EngineText" Text="Движок: проверка…" Foreground="#8399AF" FontSize="12" TextWrapping="Wrap"/>
-                    <TextBlock Text="Windows x64 • NOVA" Foreground="#4C647D" FontSize="11" Margin="0,8,0,0"/>
+                    <TextBlock x:Name="KillSwitchStatus" Text="Kill Switch: выключен" Foreground="#7189A1" FontSize="11" Margin="0,8,0,0"/>
                 </StackPanel>
-
-                <StackPanel VerticalAlignment="Bottom" Margin="22,0,22,20">
-                    <TextBlock Text="Защищённое подключение" Foreground="#66819D" FontSize="11"/>
-                    <TextBlock x:Name="SideConnectionText" Text="Отключено" Foreground="#39E69A" FontSize="14" FontWeight="SemiBold" Margin="0,5,0,0"/>
-                </StackPanel>
+                <StackPanel VerticalAlignment="Bottom" Margin="20,0,20,18"><TextBlock Text="Защищённое подключение" Foreground="#66819D" FontSize="11"/><TextBlock x:Name="SideConnectionText" Text="Отключено" Foreground="#39E69A" FontSize="14" FontWeight="SemiBold" Margin="0,5,0,0"/></StackPanel>
             </Grid>
         </Border>
-
-        <Grid Grid.Column="1" Margin="30">
+        <Grid Grid.Column="1" Margin="28">
             <Grid x:Name="HomePanel">
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                <StackPanel>
-                    <TextBlock Text="Свободный интернет" Foreground="White" FontSize="30" FontWeight="SemiBold"/>
-                    <TextBlock Text="Быстро • стабильно • безопасно" Foreground="#6D8AA6" FontSize="14" Margin="0,5,0,20"/>
-                </StackPanel>
+                <StackPanel><TextBlock Text="NOVA VPN" Foreground="White" FontSize="30" FontWeight="SemiBold"/><TextBlock Text="Ваши серверы — в одном защищённом клиенте" Foreground="#6D8AA6" FontSize="14" Margin="0,5,0,18"/></StackPanel>
                 <Grid Grid.Row="1">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="330"/></Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Background="#0A1829" BorderBrush="#1D4267" BorderThickness="1" CornerRadius="18" Padding="25" Margin="0,0,15,0">
-                        <StackPanel>
-                            <TextBlock x:Name="StatusText" Text="ОТКЛЮЧЕНО" Foreground="#8399AF" FontSize="18" FontWeight="SemiBold"/>
-                            <Border Height="260" Background="#071422" BorderBrush="#124B76" BorderThickness="1" CornerRadius="130" Width="260" HorizontalAlignment="Center" Margin="0,22">
-                                <Border Width="210" Height="210" CornerRadius="105" Background="#0B2037" BorderBrush="#1BCBFF" BorderThickness="4" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <Button x:Name="ConnectButton" Content="ПОДКЛЮЧИТЬ" Click="Connect_Click" Background="#102D4B" BorderBrush="#2CD4FF" BorderThickness="2" FontSize="20" FontWeight="SemiBold" Width="175" Height="175" Padding="0" Margin="0" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
-                            </Border>
-                            <TextBlock x:Name="ServerName" Text="Сервер не выбран" Foreground="White" FontSize="21" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                            <TextBlock x:Name="ServerPath" Text="Добавьте сервер в разделе «Серверы»" Foreground="#6D8AA6" FontSize="12" HorizontalAlignment="Center" Margin="0,5,0,20"/>
-                            <WrapPanel HorizontalAlignment="Center">
-                                <Button Content="Добавить сервер" Click="AddServer_Click" MinWidth="145"/>
-                                <Button Content="Импорт .conf" Click="Import_Click" MinWidth="130" Margin="10,0,0,10"/>
-                            </WrapPanel>
-                        </StackPanel>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="350"/></Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Background="#091827" BorderBrush="#1D4267" BorderThickness="1" CornerRadius="19" Padding="24" Margin="0,0,15,0">
+                        <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <StackPanel Orientation="Horizontal"><TextBlock x:Name="StatusText" Text="ОТКЛЮЧЕНО" Foreground="#8399AF" FontSize="18" FontWeight="SemiBold"/><TextBlock x:Name="ConnectionBadge" Text="" Foreground="#39E69A" FontSize="12" Margin="15,4,0,0"/></StackPanel>
+                            <Border Grid.Row="1" Height="260" Width="260" Background="#071422" BorderBrush="#124B76" BorderThickness="1" CornerRadius="130" HorizontalAlignment="Center" VerticalAlignment="Center"><Border Width="210" Height="210" CornerRadius="105" Background="#0B2037" BorderBrush="#1BCBFF" BorderThickness="4" HorizontalAlignment="Center" VerticalAlignment="Center"><Button x:Name="ConnectButton" Content="ПОДКЛЮЧИТЬ" Click="Connect_Click" Background="#102D4B" BorderBrush="#2CD4FF" BorderThickness="2" FontSize="20" FontWeight="SemiBold" Width="175" Height="175" Padding="0" Margin="0"/></Border></Border>
+                            <StackPanel Grid.Row="2"><TextBlock x:Name="ServerName" Text="Сервер не выбран" Foreground="White" FontSize="21" FontWeight="SemiBold" HorizontalAlignment="Center"/><TextBlock x:Name="ServerPath" Text="Добавьте сервер в разделе «Серверы»" Foreground="#6D8AA6" FontSize="12" HorizontalAlignment="Center" Margin="0,4,0,10"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Center"><TextBlock x:Name="TrafficText" Text="↓ 0 B   ↑ 0 B" Foreground="#8EA3BA" Margin="0,0,18,0"/><TextBlock x:Name="DurationText" Text="00:00:00" Foreground="#8EA3BA"/></StackPanel></StackPanel>
+                        </Grid>
                     </Border>
-
                     <StackPanel Grid.Column="1">
-                        <Border Background="#0A1829" BorderBrush="#1D4267" BorderThickness="1" CornerRadius="15" Padding="18" Margin="0,0,0,15">
-                            <StackPanel>
-                                <TextBlock Text="Выбранный сервер" Foreground="#6D8AA6" FontSize="12"/>
-                                <TextBlock x:Name="HomeServerLocation" Text="—" Foreground="White" FontSize="18" FontWeight="SemiBold" Margin="0,7,0,2"/>
-                                <TextBlock x:Name="HomeEndpoint" Text="—" Foreground="#6D8AA6" FontSize="12"/>
-                                <TextBlock x:Name="HomeProvider" Text="Провайдер: —" Foreground="#8EA3BA" FontSize="12" Margin="0,12,0,0"/>
-                                <TextBlock x:Name="HomePing" Text="Ping: —" Foreground="#39E69A" FontSize="13" Margin="0,5,0,0"/>
-                            </StackPanel>
-                        </Border>
-                        <Border Background="#0A1829" BorderBrush="#1D4267" BorderThickness="1" CornerRadius="15" Padding="18">
-                            <StackPanel>
-                                <TextBlock Text="Быстрые действия" Foreground="White" FontSize="16" FontWeight="SemiBold"/>
-                                <Button Content="Список серверов" Click="Servers_Click" Margin="0,15,0,10"/>
-                                <Button Content="Проверить VPN-движок" Click="CheckEngine_Click"/>
-                            </StackPanel>
-                        </Border>
+                        <Border Background="#091827" BorderBrush="#1D4267" BorderThickness="1" CornerRadius="15" Padding="18" Margin="0,0,0,13"><StackPanel><TextBlock Text="Выбранный сервер" Foreground="#6D8AA6" FontSize="12"/><TextBlock x:Name="HomeServerLocation" Text="—" Foreground="White" FontSize="18" FontWeight="SemiBold" Margin="0,7,0,2"/><TextBlock x:Name="HomeEndpoint" Text="—" Foreground="#6D8AA6" FontSize="12"/><TextBlock x:Name="HomeProvider" Text="Провайдер: —" Foreground="#8EA3BA" FontSize="12" Margin="0,10,0,0"/><TextBlock x:Name="HomePing" Text="Ping: —" Foreground="#39E69A" FontSize="13" Margin="0,5,0,0"/><TextBlock x:Name="HomeProtocol" Text="Протокол: —" Foreground="#55C8FF" FontSize="12" Margin="0,4,0,0"/></StackPanel></Border>
+                        <Border Background="#091827" BorderBrush="#1D4267" BorderThickness="1" CornerRadius="15" Padding="18" Margin="0,0,0,13"><StackPanel><TextBlock Text="Быстрый запуск" Foreground="White" FontSize="16" FontWeight="SemiBold"/><Button Content="⚡ Подключиться к лучшему" Click="ConnectBest_Click" Margin="0,14,0,8"/><Button Content="＋ Добавить сервер" Click="AddServer_Click"/></StackPanel></Border>
+                        <Border Background="#091827" BorderBrush="#1D4267" BorderThickness="1" CornerRadius="15" Padding="18"><StackPanel><TextBlock Text="Состояние" Foreground="#6D8AA6" FontSize="12"/><TextBlock x:Name="HomeStats" Text="Серверов: 0 • Групп: 0" Foreground="White" FontSize="15" Margin="0,7,0,0"/><TextBlock x:Name="HomeDns" Text="DNS: автоматически" Foreground="#8EA3BA" FontSize="12" Margin="0,5,0,0"/></StackPanel></Border>
                     </StackPanel>
                 </Grid>
             </Grid>
-
             <Grid x:Name="ServersPanel" Visibility="Collapsed">
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Left">
-                        <TextBlock Text="Серверы" Foreground="White" FontSize="30" FontWeight="SemiBold"/>
-                        <TextBlock Text="Здесь хранятся именно серверы, а не только файлы конфигураций." Foreground="#6D8AA6" Margin="0,6,0,18"/>
-                    </StackPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button Content="Проверить ping" Click="PingServers_Click" MinWidth="130"/>
-                        <Button Content="+ Добавить сервер" Click="AddServer_Click" MinWidth="150" Margin="10,0,0,10"/>
-                    </StackPanel>
-                </DockPanel>
+                <DockPanel><StackPanel DockPanel.Dock="Left"><TextBlock Text="Серверы" Foreground="White" FontSize="30" FontWeight="SemiBold"/><TextBlock Text="Сервер — основной объект NOVA. Конфигурация привязывается к нему." Foreground="#6D8AA6" Margin="0,5,0,14"/></StackPanel><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><ComboBox x:Name="GroupFilterBox" Width="170" SelectionChanged="GroupFilter_Changed" Margin="0,0,10,10"/><Button Content="Проверить ping" Click="PingServers_Click" MinWidth="125"/><Button Content="+ Сервер" Click="AddServer_Click" MinWidth="105" Margin="10,0,0,10"/></StackPanel></DockPanel>
                 <ListBox x:Name="ServerList" Grid.Row="1" ItemTemplate="{StaticResource ServerTemplate}" SelectionChanged="ServerList_SelectionChanged" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
-                <WrapPanel Grid.Row="2" Margin="0,15,0,0">
-                    <Button Content="Подключить" Click="ConnectSelectedServer_Click" MinWidth="130"/>
-                    <Button Content="Изменить" Click="EditServer_Click" MinWidth="120" Margin="10,0,0,10"/>
-                    <Button Content="Удалить сервер" Click="DeleteServer_Click" MinWidth="135" Margin="10,0,0,10"/>
-                    <Button Content="Импортировать .conf" Click="Import_Click" MinWidth="150" Margin="10,0,0,10"/>
-                </WrapPanel>
+                <WrapPanel Grid.Row="2" Margin="0,13,0,0"><Button Content="Подключить" Click="ConnectSelectedServer_Click" MinWidth="120"/><Button Content="⚡ Лучший сервер" Click="ConnectBest_Click" MinWidth="135" Margin="10,0,0,10"/><Button Content="Изменить" Click="EditServer_Click" MinWidth="110" Margin="10,0,0,10"/><Button Content="Удалить" Click="DeleteServer_Click" MinWidth="115" Margin="10,0,0,10"/><Button Content="Импорт .conf" Click="Import_Click" MinWidth="125" Margin="10,0,0,10"/><Button Content="Экспорт .conf" Click="ExportConfig_Click" MinWidth="125" Margin="10,0,0,10"/></WrapPanel>
             </Grid>
-
-            <Grid x:Name="ConfigsPanel" Visibility="Collapsed">
-                <StackPanel>
-                    <TextBlock Text="Конфигурации" Foreground="White" FontSize="30" FontWeight="SemiBold"/>
-                    <TextBlock Text="Файл .conf теперь является частью профиля сервера." Foreground="#6D8AA6" Margin="0,6,0,20"/>
-                    <ListBox x:Name="ConfigList" Height="390" Background="#0A1829" Foreground="White" BorderBrush="#1D4267"/>
-                    <WrapPanel Margin="0,18,0,0">
-                        <Button Content="Импортировать .conf" Click="Import_Click" MinWidth="150"/>
-                        <Button Content="Открыть папку" Click="OpenConfigs_Click" MinWidth="130" Margin="10,0,0,10"/>
-                    </WrapPanel>
-                </StackPanel>
-            </Grid>
-
-            <Grid x:Name="DiagnosticsPanel" Visibility="Collapsed">
-                <StackPanel>
-                    <TextBlock Text="Диагностика" Foreground="White" FontSize="30" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="DiagnosticsText" Text="Нажмите «Проверить систему»." Foreground="#B7C1CF" FontSize="14" Margin="0,12,0,20"/>
-                    <Button Content="Проверить систему" Click="CheckEngine_Click" Width="190" HorizontalAlignment="Left"/>
-                    <Button Content="Проверить ping серверов" Click="PingServers_Click" Width="190" HorizontalAlignment="Left"/>
-                    <Button Content="Открыть лог запуска" Click="OpenLog_Click" Width="190" HorizontalAlignment="Left"/>
-                </StackPanel>
-            </Grid>
-
-            <Grid x:Name="SettingsPanel" Visibility="Collapsed">
-                <StackPanel>
-                    <TextBlock Text="Настройки" Foreground="White" FontSize="30" FontWeight="SemiBold"/>
-                    <CheckBox x:Name="AutostartBox" Content="Запускать NOVA вместе с Windows" Foreground="#D9E0EA" FontSize="15" Margin="0,28,0,18" Checked="Autostart_Changed" Unchecked="Autostart_Changed"/>
-                    <CheckBox x:Name="MinimizeBox" IsChecked="True" Content="Сворачивать приложение в трей" Foreground="#D9E0EA" FontSize="15" Margin="0,0,0,22"/>
-                    <TextBlock Text="Папка конфигураций" Foreground="#8C98A8" FontSize="12"/>
-                    <TextBlock x:Name="ConfigFolderText" Foreground="#D9E0EA" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,20"/>
-                    <Button Content="Открыть папку конфигураций" Click="OpenConfigs_Click" Width="220" HorizontalAlignment="Left"/>
-                </StackPanel>
-            </Grid>
+            <Grid x:Name="ConfigsPanel" Visibility="Collapsed"><StackPanel><TextBlock Text="Конфигурации" Foreground="White" FontSize="30" FontWeight="SemiBold"/><TextBlock Text="Конфигурация хранится внутри профиля сервера." Foreground="#6D8AA6" Margin="0,5,0,18"/><ListBox x:Name="ConfigList" Height="440" Background="#091827" Foreground="White" BorderBrush="#1D4267"/><WrapPanel Margin="0,15,0,0"><Button Content="Импортировать .conf" Click="Import_Click" MinWidth="155"/><Button Content="Экспорт выбранного" Click="ExportConfig_Click" MinWidth="145" Margin="10,0,0,10"/><Button Content="Открыть папку" Click="OpenConfigs_Click" MinWidth="125" Margin="10,0,0,10"/></WrapPanel></StackPanel></Grid>
+            <Grid x:Name="DiagnosticsPanel" Visibility="Collapsed"><StackPanel><TextBlock Text="Диагностика" Foreground="White" FontSize="30" FontWeight="SemiBold"/><TextBlock x:Name="DiagnosticsText" Text="Нажмите кнопку проверки." Foreground="#B7C1CF" FontSize="14" Margin="0,12,0,20"/><Button Content="Проверить систему" Click="CheckEngine_Click" Width="190" HorizontalAlignment="Left"/><Button Content="Проверить серверы" Click="PingServers_Click" Width="190" HorizontalAlignment="Left"/><Button Content="Снять аварийный Kill Switch" Click="EmergencyDisableKillSwitch_Click" Width="250" HorizontalAlignment="Left"/><Button Content="Открыть лог запуска" Click="OpenLog_Click" Width="190" HorizontalAlignment="Left"/></StackPanel></Grid>
+            <ScrollViewer x:Name="SettingsPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"><StackPanel><TextBlock Text="Настройки" Foreground="White" FontSize="30" FontWeight="SemiBold"/><TextBlock Text="Подключение" Foreground="#55C8FF" FontSize="16" FontWeight="SemiBold" Margin="0,25,0,15"/><CheckBox x:Name="AutostartBox" Content="Запускать NOVA вместе с Windows" Checked="Autostart_Changed" Unchecked="Autostart_Changed"/><CheckBox x:Name="AutoConnectBox" Content="Автоматически подключаться при запуске" Checked="Settings_Changed" Unchecked="Settings_Changed"/><CheckBox x:Name="AutoBestBox" Content="При автоподключении выбирать сервер с минимальным ping" Checked="Settings_Changed" Unchecked="Settings_Changed"/><CheckBox x:Name="MinimizeBox" IsChecked="True" Content="Сворачивать приложение в трей"/><CheckBox x:Name="KillSwitchBox" Content="Kill Switch — блокировать выход в интернет при разрыве VPN" Checked="Settings_Changed" Unchecked="Settings_Changed"/><TextBlock Text="DNS" Foreground="#8EA3BA" FontSize="12" Margin="0,10,0,0"/><ComboBox x:Name="DnsBox" SelectionChanged="Dns_Changed"><ComboBoxItem Tag="auto" Content="Автоматически / из конфигурации"/><ComboBoxItem Tag="cloudflare" Content="Cloudflare — 1.1.1.1"/><ComboBoxItem Tag="google" Content="Google — 8.8.8.8"/><ComboBoxItem Tag="opendns" Content="OpenDNS — 208.67.222.222"/><ComboBoxItem Tag="quad9" Content="Quad9 — 9.9.9.9"/></ComboBox><TextBlock Text="Папка конфигураций" Foreground="#8EA3BA" FontSize="12"/><TextBlock x:Name="ConfigFolderText" Foreground="#D9E0EA" FontSize="14" TextWrapping="Wrap" Margin="0,5,0,18"/><Button Content="Открыть папку конфигураций" Click="OpenConfigs_Click" Width="220" HorizontalAlignment="Left"/><Button Content="Проверить VPN-движок" Click="CheckEngine_Click" Width="190" HorizontalAlignment="Left"/></StackPanel></ScrollViewer>
         </Grid>
     </Grid>
 </Window>
