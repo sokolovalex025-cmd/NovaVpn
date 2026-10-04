@@ -1,0 +1,43 @@
+<Window x:Class="NovaVpn.ServerEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Сервер NOVA VPN" Width="520" Height="650" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" Background="#081525">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <TextBlock Text="Профиль сервера" Foreground="White" FontSize="25" FontWeight="SemiBold"/>
+        <ScrollViewer Grid.Row="1" Margin="0,20,0,15" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="Название" Foreground="#8EA3BA"/>
+                <TextBox x:Name="NameBox" Margin="0,6,0,14"/>
+                <TextBlock Text="Страна (код, например NL)" Foreground="#8EA3BA"/>
+                <TextBox x:Name="CountryBox" Margin="0,6,0,14"/>
+                <TextBlock Text="Город" Foreground="#8EA3BA"/>
+                <TextBox x:Name="CityBox" Margin="0,6,0,14"/>
+                <TextBlock Text="IP / домен сервера" Foreground="#8EA3BA"/>
+                <TextBox x:Name="HostBox" Margin="0,6,0,14"/>
+                <TextBlock Text="Порт" Foreground="#8EA3BA"/>
+                <TextBox x:Name="PortBox" Margin="0,6,0,14"/>
+                <TextBlock Text="Протокол" Foreground="#8EA3BA"/>
+                <ComboBox x:Name="ProtocolBox" Margin="0,6,0,14" Padding="8" Background="#0D1A2A" Foreground="White">
+                    <ComboBoxItem Content="AmneziaWG"/>
+                    <ComboBoxItem Content="WireGuard"/>
+                    <ComboBoxItem Content="VLESS / Xray"/>
+                    <ComboBoxItem Content="OpenVPN"/>
+                </ComboBox>
+                <TextBlock Text="Провайдер / датацентр" Foreground="#8EA3BA"/>
+                <TextBox x:Name="ProviderBox" Margin="0,6,0,14"/>
+                <CheckBox x:Name="FavoriteBox" Content="★ Добавить в избранное" Foreground="#FFD34E" Margin="0,0,0,14"/>
+                <TextBlock Text="Конфигурация подключается отдельно" Foreground="#5E7894" FontSize="12" TextWrapping="Wrap"/>
+                <Button x:Name="ConfigButton" Content="Выбрать .conf" Click="ConfigButton_Click" Margin="0,10,0,0"/>
+                <TextBlock x:Name="ConfigText" Text="Конфигурация не выбрана" Foreground="#6D8AA6" FontSize="12" TextWrapping="Wrap" Margin="0,5,0,0"/>
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Отмена" Click="Cancel_Click" MinWidth="100"/>
+            <Button Content="Сохранить сервер" Click="Save_Click" MinWidth="150" Margin="10,0,0,10" Background="#086BBD" BorderBrush="#1BCBFF"/>
+        </StackPanel>
+    </Grid>
+</Window>
