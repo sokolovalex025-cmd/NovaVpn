@@ -10,7 +10,6 @@ permissions:
   contents: write
 
 env:
-  RELEASE_REPOSITORY: sokolovalex025-cmd/NovaVpn-Releases
   INSTALLER_NAME: NOVA-VPN-Setup-x64.exe
 
 jobs:
@@ -54,6 +53,8 @@ jobs:
         run: |
           $hash = (Get-FileHash "installer\$env:INSTALLER_NAME" -Algorithm SHA256).Hash.ToLower()
           "sha256=$hash" >> $env:GITHUB_OUTPUT
+          Write-Host "Version: ${{ steps.version.outputs.version }}"
+          Write-Host "SHA-256: $hash"
 
       - name: Upload portable
         uses: actions/upload-artifact@v4
@@ -69,40 +70,13 @@ jobs:
           path: installer\NOVA-VPN-Setup-x64.exe
           if-no-files-found: error
 
-      - name: Check release token
-        if: contains(github.event.head_commit.message, '[release]')
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
-        run: |
-          if ([string]::IsNullOrWhiteSpace($env:GH_TOKEN)) {
-            throw "RELEASES_TOKEN is empty or unavailable to this workflow."
-          }
-
-          $headers = @{
-            Authorization = "Bearer $env:GH_TOKEN"
-            Accept = "application/vnd.github+json"
-            "X-GitHub-Api-Version" = "2022-11-28"
-            "User-Agent" = "NOVA-VPN-Release"
-          }
-
-          try {
-            $repo = Invoke-RestMethod -Uri "https://api.github.com/repos/$env:RELEASE_REPOSITORY" -Headers $headers -Method Get
-            Write-Host "GitHub authentication OK."
-            Write-Host "Target repository: $($repo.full_name)"
-            Write-Host "Repository visibility: $($repo.visibility)"
-          }
-          catch {
-            Write-Error "GitHub authentication failed for RELEASES_TOKEN."
-            Write-Error $_.Exception.Message
-            throw
-          }
-
-      - name: Release publishing note
-        if: contains(github.event.head_commit.message, '[release]')
+      - name: Build summary
         shell: pwsh
         run: |
-          Write-Host "Build completed successfully."
-          Write-Host "Installer: installer\$env:INSTALLER_NAME"
-          Write-Host "SHA-256: ${{ steps.hash.outputs.sha256 }}"
-          Write-Host "Automatic cross-repository release publishing requires a valid token with access to $env:RELEASE_REPOSITORY."
+          "## NOVA VPN ${{ steps.version.outputs.version }}" >> $env:GITHUB_STEP_SUMMARY
+          "" >> $env:GITHUB_STEP_SUMMARY
+          "- Windows x64 self-contained build: OK" >> $env:GITHUB_STEP_SUMMARY
+          "- Inno Setup installer: OK" >> $env:GITHUB_STEP_SUMMARY
+          "- Installer SHA-256: ${{ steps.hash.outputs.sha256 }}" >> $env:GITHUB_STEP_SUMMARY
+          "- Portable artifact: NOVA-VPN-Windows-x64-Portable" >> $env:GITHUB_STEP_SUMMARY
+          "- Installer artifact: NOVA-VPN-Windows-x64-Installer" >> $env:GITHUB_STEP_SUMMARY
