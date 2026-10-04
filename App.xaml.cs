@@ -42,7 +42,7 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
         {
             HandleException("Startup", ex);
-            MessageBox.Show(
+            System.Windows.MessageBox.Show(
                 BuildUserMessage(ex),
                 "NOVA VPN — ошибка запуска",
                 MessageBoxButton.OK,
@@ -54,7 +54,7 @@ public partial class App : System.Windows.Application
     private static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         HandleException("Dispatcher", e.Exception);
-        MessageBox.Show(
+        System.Windows.MessageBox.Show(
             BuildUserMessage(e.Exception),
             "NOVA VPN — ошибка",
             MessageBoxButton.OK,
