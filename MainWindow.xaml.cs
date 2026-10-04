@@ -553,13 +553,13 @@ public partial class MainWindow : Window
         _ => "автоматически"
     };
 
-    private void Autostart_Changed(object sender, RoutedEventArgs e)
+    private static bool IsAutostartEnabled()\n    {\n        try\n        {\n            using var key = Registry.CurrentUser.OpenSubKey(@"Software\\Microsoft\\Windows\\CurrentVersion\\Run");\n            var value = key?.GetValue("NOVA VPN")?.ToString();\n            var processPath = Environment.ProcessPath;\n            return !string.IsNullOrWhiteSpace(value) && !string.IsNullOrWhiteSpace(processPath) && value.Contains(processPath, StringComparison.OrdinalIgnoreCase);\n        }\n        catch { return false; }\n    }\n\n    private void Autostart_Changed(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded) return;
         _settings.Autostart = AutostartBox.IsChecked == true;
         SaveSettings();
 
-        using var key = Registry.CurrentUser.OpenSubKey(@"SoftwareMicrosoftWindowsCurrentVersionRun", true);
+        using var key = Registry.CurrentUser.OpenSubKey(@"Software\\Microsoft\\Windows\\CurrentVersion\\Run", true);
         if (key is null) return;
         if (_settings.Autostart) key.SetValue("NOVA VPN", $@"""{Environment.ProcessPath}""");
         else key.DeleteValue("NOVA VPN", false);
@@ -778,7 +778,7 @@ public partial class MainWindow : Window
             CreateNoWindow=true
         }) ?? throw new InvalidOperationException("Не удалось запустить VPN-движок.");
 
-        if (!p.WaitForExit(20000)) throw new TimeoutException("VPN-движок не завершил операцию за 20 секунд.");
+        if (!p.WaitForExit(20000)) throw new System.TimeoutException("VPN-движок не завершил операцию за 20 секунд.");
         if (p.ExitCode != 0) throw new InvalidOperationException($@"VPN-движок вернул код {p.ExitCode}.");
     }
 
@@ -858,7 +858,7 @@ public partial class MainWindow : Window
             RedirectStandardOutput=true
         }) ?? throw new InvalidOperationException("Не удалось запустить PowerShell.");
 
-        if (!p.WaitForExit(15000)) throw new TimeoutException("PowerShell не завершил операцию.");
+        if (!p.WaitForExit(15000)) throw new System.TimeoutException("PowerShell не завершил операцию.");
         if (p.ExitCode != 0) throw new InvalidOperationException(p.StandardError.ReadToEnd().Trim());
     }
 
