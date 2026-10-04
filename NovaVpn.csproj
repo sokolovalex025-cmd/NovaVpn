@@ -15,4 +15,7 @@
     <AssemblyName>NovaVpn</AssemblyName>
     <RootNamespace>NovaVpn</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
+  </ItemGroup>
 </Project>
