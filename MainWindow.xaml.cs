@@ -34,6 +34,7 @@ public partial class MainWindow : Window
     private readonly Forms.NotifyIcon _trayIcon;
     private readonly DispatcherTimer _statusTimer;
     private bool _loadingSettings;
+    private NovaUpdateInfo? _latestUpdate;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -55,6 +56,7 @@ public partial class MainWindow : Window
         ConfigFolderText.Text = _configDirectory;
         ApplySettingsToUi();
         CheckEngine(false);
+        CurrentVersionText.Text = $"Версия: {NovaUpdateService.CurrentVersion}";
 
         _trayIcon = new Forms.NotifyIcon { Text = "NOVA VPN", Icon = LoadTrayIcon(), Visible = true };
         var menu = new Forms.ContextMenuStrip();
@@ -74,6 +76,7 @@ public partial class MainWindow : Window
         {
             await Task.Delay(1200);
             await AutoConnectIfNeeded();
+            if (_settings.AutoUpdate) await CheckForUpdatesAsync(false);
         }));
     }
 
@@ -515,6 +518,8 @@ public partial class MainWindow : Window
         AutoBestBox.IsChecked = _settings.AutoBestServer;
         MinimizeBox.IsChecked = _settings.StartMinimized;
         KillSwitchBox.IsChecked = _settings.KillSwitch;
+        AutoUpdateBox.IsChecked = _settings.AutoUpdate;
+        CurrentVersionText.Text = $"Версия: {NovaUpdateService.CurrentVersion}";
         KillSwitchStatus.Text = _settings.KillSwitchActive ? "Kill Switch: АКТИВЕН" : _settings.KillSwitch ? "Kill Switch: включён" : "Kill Switch: выключен";
 
         for (var i = 0; i < DnsBox.Items.Count; i++)
@@ -534,6 +539,89 @@ public partial class MainWindow : Window
         _settings.KillSwitch = KillSwitchBox.IsChecked == true;
         SaveSettings();
         KillSwitchStatus.Text = _settings.KillSwitch ? "Kill Switch: включён" : "Kill Switch: выключен";
+    }
+
+    private void AutoUpdate_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettings) return;
+        _settings.AutoUpdate = AutoUpdateBox.IsChecked == true;
+        SaveSettings();
+    }
+
+    private async void CheckUpdates_Click(object sender, RoutedEventArgs e) => await CheckForUpdatesAsync(true);
+
+    private async Task CheckForUpdatesAsync(bool showResult)
+    {
+        try
+        {
+            UpdateStatusText.Text = "Проверяю наличие новой версии…";
+            var update = await NovaUpdateService.CheckAsync();
+            _latestUpdate = update;
+
+            if (update is null)
+            {
+                UpdateStatusText.Text = "Канал обновлений пока недоступен. Для полностью автоматических обновлений релиз должен быть опубликован в доступном пользователю репозитории.";
+                InstallUpdateButton.IsEnabled = false;
+                if (showResult)
+                    System.Windows.MessageBox.Show(UpdateStatusText.Text, "Обновление NOVA", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            if (!NovaUpdateService.IsNewer(update))
+            {
+                UpdateStatusText.Text = $"Установлена последняя версия {NovaUpdateService.CurrentVersion}.";
+                InstallUpdateButton.IsEnabled = false;
+                if (showResult)
+                    System.Windows.MessageBox.Show(UpdateStatusText.Text, "Обновление NOVA", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            UpdateStatusText.Text = $"Доступна новая версия {update.Version}.";
+            InstallUpdateButton.IsEnabled = true;
+            if (showResult)
+                System.Windows.MessageBox.Show($"Доступна NOVA {update.Version}. Нажмите «Скачать и установить обновление».", "Обновление NOVA", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            _latestUpdate = null;
+            InstallUpdateButton.IsEnabled = false;
+            UpdateStatusText.Text = "Не удалось проверить обновления: " + ex.Message;
+            if (showResult)
+                System.Windows.MessageBox.Show(UpdateStatusText.Text, "Обновление NOVA", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void InstallUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_latestUpdate is null || !NovaUpdateService.IsNewer(_latestUpdate))
+        {
+            await CheckForUpdatesAsync(true);
+            return;
+        }
+
+        try
+        {
+            InstallUpdateButton.IsEnabled = false;
+            UpdateProgress.Visibility = Visibility.Visible;
+            UpdateProgress.Value = 0;
+            UpdateStatusText.Text = $"Скачиваю NOVA {_latestUpdate.Version}…";
+
+            var progress = new Progress<double>(value => UpdateProgress.Value = value);
+            var installer = await NovaUpdateService.DownloadInstallerAsync(_latestUpdate, progress);
+
+            UpdateStatusText.Text = "Обновление скачано. Сейчас NOVA закроется и запустит установщик.";
+            if (_connected) Disconnect();
+            await Task.Delay(500);
+            NovaUpdateService.LaunchInstaller(installer);
+            Close();
+        }
+        catch (Exception ex)
+        {
+            UpdateProgress.Visibility = Visibility.Collapsed;
+            InstallUpdateButton.IsEnabled = true;
+            UpdateStatusText.Text = "Ошибка обновления: " + ex.Message;
+            System.Windows.MessageBox.Show(UpdateStatusText.Text, "Обновление NOVA", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void Dns_Changed(object sender, SelectionChangedEventArgs e)
