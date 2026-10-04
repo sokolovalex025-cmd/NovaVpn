@@ -89,4 +89,4 @@ jobs:
           "@
 
           gh release delete $tag --repo "$env:RELEASE_REPOSITORY" --yes 2>$null
-          gh release create $tag "installer\$env:INSTALLER_NAME" --repo "$env:RELEASE_REPOSITORY" --target "${{ github.sha }}" --title "NOVA VPN $version" --notes "$notes"
+          gh release create $tag "installer\$env:INSTALLER_NAME" --repo "$env:RELEASE_REPOSITORY" --title "NOVA VPN $version" --notes "$notes"
