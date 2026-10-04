@@ -16,16 +16,14 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
-      - name: Publish
+      - name: Publish self-contained x64
         shell: pwsh
         run: dotnet publish NovaVpn.csproj -c Release -r win-x64 --self-contained true --output publish
 
-      - name: Package
-        shell: pwsh
-        run: |
-          Compress-Archive -Path publish\* -DestinationPath NOVA-VPN-Windows-x64.zip -Force
-
-      - uses: actions/upload-artifact@v4
+      - name: Upload ready-to-run application
+        uses: actions/upload-artifact@v4
         with:
           name: NOVA-VPN-Windows-x64
-          path: NOVA-VPN-Windows-x64.zip
+          path: publish
+          if-no-files-found: error
+          compression-level: 6
