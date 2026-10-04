@@ -4,6 +4,8 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
+using Forms = System.Windows.Forms;
 using Microsoft.Win32;
 
 namespace NovaVpn;
@@ -16,6 +18,8 @@ public partial class MainWindow : Window
     private string? _selectedConfig;
     private string? _tunnelName;
     private bool _connected;
+    private readonly Forms.NotifyIcon _trayIcon;
+    private readonly DispatcherTimer _statusTimer;
 
     public MainWindow()
     {
@@ -25,6 +29,57 @@ public partial class MainWindow : Window
         LoadConfigs();
         CheckEngine(false);
         AutostartBox.IsChecked = IsAutostartEnabled();
+
+        _trayIcon = new Forms.NotifyIcon
+        {
+            Text = "NOVA VPN",
+            Icon = System.Drawing.SystemIcons.Shield,
+            Visible = true
+        };
+        var menu = new Forms.ContextMenuStrip();
+        menu.Items.Add("Открыть NOVA VPN", null, (_, _) => Dispatcher.Invoke(ShowWindow));
+        menu.Items.Add("Подключить", null, (_, _) => Dispatcher.Invoke(() => { if (!_connected && _selectedConfig is not null) ConnectConfig(_selectedConfig); }));
+        menu.Items.Add("Отключить", null, (_, _) => Dispatcher.Invoke(() => { if (_connected) Disconnect(); }));
+        menu.Items.Add(new Forms.ToolStripSeparator());
+        menu.Items.Add("Выход", null, (_, _) => Dispatcher.Invoke(Close));
+        _trayIcon.ContextMenuStrip = menu;
+        _trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(ShowWindow);
+
+        _statusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _statusTimer.Tick += (_, _) => RefreshConnectionState;
+        _statusTimer.Start();
+    }
+
+    private void ShowWindow()
+    {
+        Show();
+        WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    private void RefreshConnectionState()
+    {
+        if (_selectedConfig is null) return;
+        if (_connected)
+        {
+            StatusText.Text = "ПОДКЛЮЧЕНО";
+            ConnectButton.Content = "ОТКЛЮЧИТЬ";
+        }
+    }
+
+    protected override void OnStateChanged(EventArgs e)
+    {
+        base.OnStateChanged(e);
+        if (WindowState == WindowState.Minimized && MinimizeBox.IsChecked == true)
+            Hide();
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _statusTimer.Stop();
+        _trayIcon.Visible = false;
+        _trayIcon.Dispose();
+        base.OnClosed(e);
     }
 
     private void Connect_Click(object sender, RoutedEventArgs e)
@@ -175,10 +230,13 @@ public partial class MainWindow : Window
         var candidates = new[]
         {
             Path.Combine(AppContext.BaseDirectory, "amneziawg.exe"),
+            Path.Combine(AppContext.BaseDirectory, "awg.exe"),
             Path.Combine(AppContext.BaseDirectory, "wireguard.exe"),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "AmneziaWG", "amneziawg.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "AmneziaWG", "awg.exe"),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WireGuard", "wireguard.exe"),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "AmneziaWG", "amneziawg.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "AmneziaWG", "awg.exe"),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "WireGuard", "wireguard.exe")
         };
         return candidates.FirstOrDefault(File.Exists);
