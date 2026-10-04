@@ -553,13 +553,25 @@ public partial class MainWindow : Window
         _ => "автоматически"
     };
 
-    private static bool IsAutostartEnabled()\n    {\n        try\n        {\n            using var key = Registry.CurrentUser.OpenSubKey(@"Software\\Microsoft\\Windows\\CurrentVersion\\Run");\n            var value = key?.GetValue("NOVA VPN")?.ToString();\n            var processPath = Environment.ProcessPath;\n            return !string.IsNullOrWhiteSpace(value) && !string.IsNullOrWhiteSpace(processPath) && value.Contains(processPath, StringComparison.OrdinalIgnoreCase);\n        }\n        catch { return false; }\n    }\n\n    private void Autostart_Changed(object sender, RoutedEventArgs e)
+    private static bool IsAutostartEnabled()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
+            var value = key?.GetValue("NOVA VPN")?.ToString();
+            var processPath = Environment.ProcessPath;
+            return !string.IsNullOrWhiteSpace(value) && !string.IsNullOrWhiteSpace(processPath) && value.Contains(processPath, StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
+
+    private void Autostart_Changed(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded) return;
         _settings.Autostart = AutostartBox.IsChecked == true;
         SaveSettings();
 
-        using var key = Registry.CurrentUser.OpenSubKey(@"Software\\Microsoft\\Windows\\CurrentVersion\\Run", true);
+        using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
         if (key is null) return;
         if (_settings.Autostart) key.SetValue("NOVA VPN", $@"""{Environment.ProcessPath}""");
         else key.DeleteValue("NOVA VPN", false);
