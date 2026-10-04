@@ -409,10 +409,8 @@ public partial class MainWindow : Window
         SaveServers();
         RefreshServerList();
         UpdateSelectedServerUi();
-        DiagnosticsText.Text = $"Проверено серверов: {_servers.Count}
-" +
-                              $"Доступных: {_servers.Count(s => s.LatencyMs >= 0)}
-" +
+        DiagnosticsText.Text = $"Проверено серверов: {_servers.Count}\n" +
+                              $"Доступных: {_servers.Count(s => s.LatencyMs >= 0)}\n" +
                               $"Время проверки: {DateTime.Now:HH:mm:ss}";
     }
 
@@ -438,12 +436,7 @@ public partial class MainWindow : Window
         EngineText.Text = engine is null ? "Движок: НЕ НАЙДЕН" : $"Движок: {Path.GetFileName(engine)}";
         DiagnosticsText.Text = engine is null
             ? "VPN-движок не найден. NOVA управляет установленным AmneziaWG/WireGuard."
-            : $"VPN-движок найден:
-{engine}
-
-Серверов: {_servers.Count}
-Конфигураций: {_servers.Count(s => !string.IsNullOrWhiteSpace(s.ConfigPath))}
-Архитектура процесса: x64";
+            : $"VPN-движок найден:\n{engine}\n\nСерверов: {_servers.Count}\nКонфигураций: {_servers.Count(s => !string.IsNullOrWhiteSpace(s.ConfigPath))}\nАрхитектура процесса: x64";
 
         if (showDialog)
             MessageBox.Show(DiagnosticsText.Text, "Диагностика NOVA", MessageBoxButton.OK,
@@ -505,8 +498,7 @@ public partial class MainWindow : Window
     private void OpenLog_Click(object sender, RoutedEventArgs e)
     {
         var log = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NOVA VPN", "nova-startup.log");
-        if (!File.Exists(log)) File.WriteAllText(log, "NOVA VPN: лог пока пуст.\r
-");
+        if (!File.Exists(log)) File.WriteAllText(log, "NOVA VPN: лог пока пуст.\r\n");
         Process.Start(new ProcessStartInfo { FileName = "notepad.exe", Arguments = $"\"{log}\"", UseShellExecute = true });
     }
 
