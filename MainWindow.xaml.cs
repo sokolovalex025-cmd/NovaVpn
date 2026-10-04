@@ -49,7 +49,7 @@ public partial class MainWindow : Window
         _trayIcon = new Forms.NotifyIcon
         {
             Text = "NOVA VPN",
-            Icon = System.Drawing.SystemIcons.Shield,
+            Icon = LoadTrayIcon(),
             Visible = true
         };
         var menu = new Forms.ContextMenuStrip();
@@ -66,7 +66,7 @@ public partial class MainWindow : Window
         _statusTimer.Start();
     }
 
-    private void ShowWindow()
+    private static System.Drawing.Icon LoadTrayIcon()\n    {\n        var path = Path.Combine(AppContext.BaseDirectory, "nova.ico");\n        return File.Exists(path) ? new System.Drawing.Icon(path) : System.Drawing.SystemIcons.Shield;\n    }\n\n    private void ShowWindow()
     {
         Show();
         WindowState = WindowState.Normal;
