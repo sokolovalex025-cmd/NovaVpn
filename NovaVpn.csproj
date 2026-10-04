@@ -11,7 +11,7 @@
     <SelfContained>true</SelfContained>
     <PublishSingleFile>false</PublishSingleFile>
     <PublishTrimmed>false</PublishTrimmed>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationManifest>app.manifest</ApplicationManifest>\n    <ApplicationIcon>nova.ico</ApplicationIcon>
     <AssemblyName>NovaVpn</AssemblyName>
     <RootNamespace>NovaVpn</RootNamespace>
   </PropertyGroup>
