@@ -1,31 +1,47 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net.NetworkInformation;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
-using Forms = System.Windows.Forms;
 using Microsoft.Win32;
+using Forms = System.Windows.Forms;
 
 namespace NovaVpn;
 
 public partial class MainWindow : Window
 {
-    private readonly string _configDirectory =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NOVA VPN", "configs");
-
-    private string? _selectedConfig;
+    private readonly string _dataDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NOVA VPN");
+    private readonly string _configDirectory;
+    private readonly string _serversFile;
+    private readonly List<ServerProfile> _servers = new();
+    private ServerProfile? _selectedServer;
     private string? _tunnelName;
     private bool _connected;
     private readonly Forms.NotifyIcon _trayIcon;
     private readonly DispatcherTimer _statusTimer;
 
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
+
     public MainWindow()
     {
         InitializeComponent();
+        _configDirectory = Path.Combine(_dataDirectory, "configs");
+        _serversFile = Path.Combine(_dataDirectory, "servers.json");
         Directory.CreateDirectory(_configDirectory);
         ConfigFolderText.Text = _configDirectory;
+
+        LoadServers();
         LoadConfigs();
         CheckEngine(false);
         AutostartBox.IsChecked = IsAutostartEnabled();
@@ -38,8 +54,8 @@ public partial class MainWindow : Window
         };
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Открыть NOVA VPN", null, (_, _) => Dispatcher.Invoke(ShowWindow));
-        menu.Items.Add("Подключить", null, (_, _) => Dispatcher.Invoke(() => { if (!_connected && _selectedConfig is not null) ConnectConfig(_selectedConfig); }));
-        menu.Items.Add("Отключить", null, (_, _) => Dispatcher.Invoke(() => { if (_connected) Disconnect(); }));
+        menu.Items.Add("Подключить выбранный", null, (_, _) => Dispatcher.Invoke(() => ConnectSelectedServer()));
+        menu.Items.Add("Отключить", null, (_, _) => Dispatcher.Invoke(Disconnect));
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Выход", null, (_, _) => Dispatcher.Invoke(Close));
         _trayIcon.ContextMenuStrip = menu;
@@ -59,10 +75,11 @@ public partial class MainWindow : Window
 
     private void RefreshConnectionState()
     {
-        if (_selectedConfig is null) return;
+        if (_selectedServer is null) return;
         if (_connected)
         {
             StatusText.Text = "ПОДКЛЮЧЕНО";
+            SideConnectionText.Text = $"Подключено: {_selectedServer.Name}";
             ConnectButton.Content = "ОТКЛЮЧИТЬ";
         }
     }
@@ -85,58 +102,57 @@ public partial class MainWindow : Window
     private void Connect_Click(object sender, RoutedEventArgs e)
     {
         if (_connected) { Disconnect(); return; }
-        if (_selectedConfig is null)
+        ConnectSelectedServer();
+    }
+
+    private void ConnectSelectedServer_Click(object sender, RoutedEventArgs e) => ConnectSelectedServer();
+
+    private void ConnectSelectedServer()
+    {
+        if (_selectedServer is null)
         {
-            ImportConfig();
+            ShowPanel(ServersPanel);
+            MessageBox.Show("Сначала добавьте или выберите сервер.", "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        ConnectConfig(_selectedConfig);
+        ConnectServer(_selectedServer);
     }
 
-    private void Import_Click(object sender, RoutedEventArgs e) => ImportConfig();
-
-    private void ImportConfig()
-    {
-        var dlg = new OpenFileDialog
-        {
-            Filter = "VPN config (*.conf)|*.conf|All files (*.*)|*.*",
-            Title = "Выберите конфигурацию AmneziaWG / WireGuard"
-        };
-        if (dlg.ShowDialog() != true) return;
-
-        var safeName = Path.GetFileName(dlg.FileName);
-        var target = Path.Combine(_configDirectory, safeName);
-        File.Copy(dlg.FileName, target, true);
-        _selectedConfig = target;
-        LoadConfigs();
-        SelectConfig(target);
-        ConnectConfig(target);
-    }
-
-    private void ConnectConfig(string config)
+    private void ConnectServer(ServerProfile server)
     {
         try
         {
             var engine = FindEngine();
             if (engine is null)
-                throw new InvalidOperationException("Не найден AmneziaWG/WireGuard. Установите VPN-движок и повторите попытку.");
+                throw new InvalidOperationException("Не найден AmneziaWG/WireGuard. Установите VPN-движок.");
 
-            _selectedConfig = config;
-            _tunnelName = Path.GetFileNameWithoutExtension(config);
-            ServerName.Text = _tunnelName;
-            ServerPath.Text = config;
+            if (string.IsNullOrWhiteSpace(server.ConfigPath) || !File.Exists(server.ConfigPath))
+                throw new InvalidOperationException("У этого сервера нет привязанной .conf конфигурации. Нажмите «Импортировать .conf» и выберите файл для этого сервера.");
+
+            _selectedServer = server;
+            _tunnelName = Path.GetFileNameWithoutExtension(server.ConfigPath);
+            ServerName.Text = $"{server.Flag}  {server.Name}";
+            ServerPath.Text = $"{server.Location} • {server.Endpoint} • {server.Protocol}";
+            HomeServerLocation.Text = $"{server.Flag}  {server.Name}";
+            HomeEndpoint.Text = server.Endpoint;
+            HomeProvider.Text = $"Провайдер: {(string.IsNullOrWhiteSpace(server.Provider) ? "—" : server.Provider)}";
+            HomePing.Text = $"Ping: {server.LatencyText}";
             StatusText.Text = "ПОДКЛЮЧЕНИЕ…";
 
-            Run(engine, $"/installtunnelservice \"{config}\"");
-
+            Run(engine, $"/installtunnelservice \"{server.ConfigPath}\"");
             _connected = true;
+            server.LastConnected = DateTime.Now;
+            SaveServers();
+
             StatusText.Text = "ПОДКЛЮЧЕНО";
+            SideConnectionText.Text = $"Подключено: {server.Name}";
             ConnectButton.Content = "ОТКЛЮЧИТЬ";
         }
         catch (Exception ex)
         {
             _connected = false;
             StatusText.Text = "ОШИБКА";
+            SideConnectionText.Text = "Ошибка подключения";
             MessageBox.Show(ex.Message, "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -158,57 +174,253 @@ public partial class MainWindow : Window
             _tunnelName = null;
             _connected = false;
             StatusText.Text = "ОТКЛЮЧЕНО";
+            SideConnectionText.Text = "Отключено";
             ConnectButton.Content = "ПОДКЛЮЧИТЬ";
         }
     }
 
-    private void LoadConfigs()
+    private void AddServer_Click(object sender, RoutedEventArgs e)
     {
-        var files = Directory.Exists(_configDirectory)
-            ? Directory.GetFiles(_configDirectory, "*.conf").OrderBy(Path.GetFileName).ToArray()
-            : Array.Empty<string>();
-
-        ConfigList.Items.Clear();
-        ServerList.Items.Clear();
-
-        foreach (var file in files)
+        var dialog = new ServerEditorWindow();
+        dialog.Owner = this;
+        if (dialog.ShowDialog() == true)
         {
-            ConfigList.Items.Add(file);
-            ServerList.Items.Add(Path.GetFileNameWithoutExtension(file));
+            _servers.Add(dialog.Server);
+            _selectedServer = dialog.Server;
+            SaveServers();
+            RefreshServerList();
+            UpdateSelectedServerUi();
         }
-
-        if (_selectedConfig is not null)
-            SelectConfig(_selectedConfig);
     }
 
-    private void SelectConfig(string path)
+    private void EditServer_Click(object sender, RoutedEventArgs e)
     {
-        _selectedConfig = path;
-        ServerName.Text = Path.GetFileNameWithoutExtension(path);
-        ServerPath.Text = path;
-        var index = ServerList.Items.IndexOf(Path.GetFileNameWithoutExtension(path));
-        if (index >= 0) ServerList.SelectedIndex = index;
+        if (_selectedServer is null)
+        {
+            MessageBox.Show("Выберите сервер.", "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var copy = CloneServer(_selectedServer);
+        var dialog = new ServerEditorWindow(copy);
+        dialog.Owner = this;
+        if (dialog.ShowDialog() == true)
+        {
+            var index = _servers.FindIndex(s => s.Id == _selectedServer.Id);
+            if (index >= 0)
+            {
+                _servers[index] = dialog.Server;
+                _selectedServer = dialog.Server;
+                SaveServers();
+                RefreshServerList();
+                UpdateSelectedServerUi();
+            }
+        }
+    }
+
+    private void DeleteServer_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedServer is null) return;
+        if (_connected && _tunnelName == Path.GetFileNameWithoutExtension(_selectedServer.ConfigPath))
+            Disconnect();
+
+        if (MessageBox.Show($"Удалить сервер «{_selectedServer.Name}»?", "NOVA VPN", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            return;
+
+        _servers.RemoveAll(s => s.Id == _selectedServer.Id);
+        _selectedServer = _servers.FirstOrDefault();
+        SaveServers();
+        RefreshServerList();
+        UpdateSelectedServerUi();
+    }
+
+    private void Import_Click(object sender, RoutedEventArgs e) => ImportConfig();
+
+    private void ImportConfig()
+    {
+        var dlg = new OpenFileDialog
+        {
+            Filter = "VPN config (*.conf)|*.conf|All files (*.*)|*.*",
+            Title = "Выберите конфигурацию AmneziaWG / WireGuard"
+        };
+        if (dlg.ShowDialog() != true) return;
+
+        try
+        {
+            var selected = _selectedServer;
+            if (selected is null)
+            {
+                var baseName = Path.GetFileNameWithoutExtension(dlg.FileName);
+                selected = new ServerProfile { Name = baseName, Protocol = "AmneziaWG" };
+                _servers.Add(selected);
+                _selectedServer = selected;
+            }
+
+            var safeName = selected.Id + ".conf";
+            var target = Path.Combine(_configDirectory, safeName);
+            File.Copy(dlg.FileName, target, true);
+            selected.ConfigPath = target;
+
+            TryReadEndpointFromConfig(selected, target);
+            SaveServers();
+            RefreshServerList();
+            UpdateSelectedServerUi();
+            ShowPanel(HomePanel);
+
+            if (MessageBox.Show($"Конфигурация привязана к серверу «{selected.Name}». Подключиться сейчас?", "NOVA VPN", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                ConnectServer(selected);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private static void TryReadEndpointFromConfig(ServerProfile server, string configPath)
+    {
+        foreach (var raw in File.ReadAllLines(configPath))
+        {
+            var line = raw.Trim();
+            if (!line.StartsWith("Endpoint", StringComparison.OrdinalIgnoreCase) || !line.Contains('=')) continue;
+            var endpoint = line[(line.IndexOf('=') + 1)..].Trim();
+            var parts = endpoint.Split(':', 2);
+            if (parts.Length > 0)
+            {
+                server.Host = parts[0].Trim();
+                if (parts.Length == 2 && int.TryParse(parts[1], out var port))
+                    server.Port = port;
+            }
+            break;
+        }
+    }
+
+    private void LoadServers()
+    {
+        _servers.Clear();
+        try
+        {
+            if (File.Exists(_serversFile))
+            {
+                var loaded = JsonSerializer.Deserialize<List<ServerProfile>>(File.ReadAllText(_serversFile), JsonOptions);
+                if (loaded is not null) _servers.AddRange(loaded);
+            }
+        }
+        catch
+        {
+            // Keep an empty list and allow the user to continue.
+        }
+
+        // One-time migration of old .conf files into real server profiles.
+        foreach (var file in Directory.GetFiles(_configDirectory, "*.conf"))
+        {
+            if (_servers.Any(s => string.Equals(s.ConfigPath, file, StringComparison.OrdinalIgnoreCase)))
+                continue;
+
+            var server = new ServerProfile
+            {
+                Name = Path.GetFileNameWithoutExtension(file),
+                Protocol = "AmneziaWG",
+                ConfigPath = file
+            };
+            TryReadEndpointFromConfig(server, file);
+            _servers.Add(server);
+        }
+
+        SaveServers();
+        RefreshServerList();
+    }
+
+    private void SaveServers()
+    {
+        Directory.CreateDirectory(_dataDirectory);
+        File.WriteAllText(_serversFile, JsonSerializer.Serialize(_servers, JsonOptions));
+    }
+
+    private void RefreshServerList()
+    {
+        var selectedId = _selectedServer?.Id;
+        ServerList.ItemsSource = null;
+        ServerList.ItemsSource = _servers.OrderByDescending(s => s.Favorite).ThenBy(s => s.Name).ToList();
+
+        if (selectedId is not null)
+        {
+            var match = _servers.FirstOrDefault(s => s.Id == selectedId);
+            if (match is not null) ServerList.SelectedItem = match;
+        }
     }
 
     private void ServerList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (ServerList.SelectedItem is string name)
+        if (ServerList.SelectedItem is ServerProfile server)
         {
-            var path = Path.Combine(_configDirectory, name + ".conf");
-            if (File.Exists(path)) SelectConfig(path);
+            _selectedServer = server;
+            UpdateSelectedServerUi();
         }
     }
 
-    private void DeleteConfig_Click(object sender, RoutedEventArgs e)
+    private void UpdateSelectedServerUi()
     {
-        if (ConfigList.SelectedItem is not string path || !File.Exists(path)) return;
-        if (MessageBox.Show("Удалить выбранную конфигурацию?", "NOVA VPN", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        if (_connected && string.Equals(_tunnelName, Path.GetFileNameWithoutExtension(path), StringComparison.OrdinalIgnoreCase))
-            Disconnect();
-        File.Delete(path);
-        if (string.Equals(_selectedConfig, path, StringComparison.OrdinalIgnoreCase)) _selectedConfig = null;
-        LoadConfigs();
+        if (_selectedServer is null)
+        {
+            ServerName.Text = "Сервер не выбран";
+            ServerPath.Text = "Добавьте сервер в разделе «Серверы»";
+            HomeServerLocation.Text = "—";
+            HomeEndpoint.Text = "—";
+            HomeProvider.Text = "Провайдер: —";
+            HomePing.Text = "Ping: —";
+            return;
+        }
+
+        ServerName.Text = $"{_selectedServer.Flag}  {_selectedServer.Name}";
+        ServerPath.Text = $"{_selectedServer.Location} • {_selectedServer.Endpoint} • {_selectedServer.Protocol}";
+        HomeServerLocation.Text = $"{_selectedServer.Flag}  {_selectedServer.Name}";
+        HomeEndpoint.Text = _selectedServer.Endpoint;
+        HomeProvider.Text = $"Провайдер: {(string.IsNullOrWhiteSpace(_selectedServer.Provider) ? "—" : _selectedServer.Provider)}";
+        HomePing.Text = $"Ping: {_selectedServer.LatencyText}";
     }
+
+    private async void PingServers_Click(object sender, RoutedEventArgs e)
+    {
+        if (_servers.Count == 0)
+        {
+            MessageBox.Show("Сначала добавьте сервер.", "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        foreach (var server in _servers)
+        {
+            server.LatencyMs = -1;
+            if (string.IsNullOrWhiteSpace(server.Host)) continue;
+            try
+            {
+                using var ping = new Ping();
+                var reply = await ping.SendPingAsync(server.Host, 1800);
+                if (reply.Status == IPStatus.Success) server.LatencyMs = (int)reply.RoundtripTime;
+            }
+            catch { }
+        }
+
+        SaveServers();
+        RefreshServerList();
+        UpdateSelectedServerUi();
+        DiagnosticsText.Text = $"Проверено серверов: {_servers.Count}\n" +
+                              $"Доступных: {_servers.Count(s => s.LatencyMs >= 0)}\n" +
+                              $"Время проверки: {DateTime.Now:HH:mm:ss}";
+    }
+
+    private void LoadConfigs()
+    {
+        ConfigList.Items.Clear();
+        foreach (var server in _servers.OrderBy(s => s.Name))
+            ConfigList.Items.Add($"{server.Flag}  {server.Name}  —  {server.ConfigText}");
+    }
+
+    private static ServerProfile CloneServer(ServerProfile s) => new()
+    {
+        Id = s.Id, Name = s.Name, Country = s.Country, City = s.City, Host = s.Host,
+        Port = s.Port, Protocol = s.Protocol, Provider = s.Provider, ConfigPath = s.ConfigPath,
+        Favorite = s.Favorite, LatencyMs = s.LatencyMs, LastConnected = s.LastConnected
+    };
 
     private void CheckEngine_Click(object sender, RoutedEventArgs e) => CheckEngine(true);
 
@@ -217,8 +429,8 @@ public partial class MainWindow : Window
         var engine = FindEngine();
         EngineText.Text = engine is null ? "Движок: НЕ НАЙДЕН" : $"Движок: {Path.GetFileName(engine)}";
         DiagnosticsText.Text = engine is null
-            ? "VPN-движок не найден. NOVA сейчас работает как клиент управления AmneziaWG/WireGuard."
-            : $"VPN-движок найден:\n{engine}\n\nКонфигураций: {Directory.GetFiles(_configDirectory, "*.conf").Length}\nАрхитектура процесса: x64";
+            ? "VPN-движок не найден. NOVA управляет установленным AmneziaWG/WireGuard."
+            : $"VPN-движок найден:\n{engine}\n\nСерверов: {_servers.Count}\nКонфигураций: {_servers.Count(s => !string.IsNullOrWhiteSpace(s.ConfigPath))}\nАрхитектура процесса: x64";
 
         if (showDialog)
             MessageBox.Show(DiagnosticsText.Text, "Диагностика NOVA", MessageBoxButton.OK,
