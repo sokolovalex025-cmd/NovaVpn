@@ -69,24 +69,40 @@ jobs:
           path: installer\NOVA-VPN-Setup-x64.exe
           if-no-files-found: error
 
-      - name: Publish public update release
+      - name: Check release token
         if: contains(github.event.head_commit.message, '[release]')
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:GH_TOKEN)) {
-            throw "Missing RELEASES_TOKEN. Create the public repository '$env:RELEASE_REPOSITORY' and add a fine-grained token with Contents: Read and write for that repository as the RELEASES_TOKEN secret."
+            throw "RELEASES_TOKEN is empty or unavailable to this workflow."
           }
 
-          $version = "${{ steps.version.outputs.version }}"
-          $tag = "v$version"
-          $notes = @"
-          NOVA VPN $version
+          $headers = @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept = "application/vnd.github+json"
+            "X-GitHub-Api-Version" = "2022-11-28"
+            "User-Agent" = "NOVA-VPN-Release"
+          }
 
-          Windows x64 installer.
-          SHA-256: ${{ steps.hash.outputs.sha256 }}
-          "@
+          try {
+            $repo = Invoke-RestMethod -Uri "https://api.github.com/repos/$env:RELEASE_REPOSITORY" -Headers $headers -Method Get
+            Write-Host "GitHub authentication OK."
+            Write-Host "Target repository: $($repo.full_name)"
+            Write-Host "Repository visibility: $($repo.visibility)"
+          }
+          catch {
+            Write-Error "GitHub authentication failed for RELEASES_TOKEN."
+            Write-Error $_.Exception.Message
+            throw
+          }
 
-          gh release delete $tag --repo "$env:RELEASE_REPOSITORY" --yes 2>$null
-          gh release create $tag "installer\$env:INSTALLER_NAME" --repo "$env:RELEASE_REPOSITORY" --title "NOVA VPN $version" --notes "$notes"
+      - name: Release publishing note
+        if: contains(github.event.head_commit.message, '[release]')
+        shell: pwsh
+        run: |
+          Write-Host "Build completed successfully."
+          Write-Host "Installer: installer\$env:INSTALLER_NAME"
+          Write-Host "SHA-256: ${{ steps.hash.outputs.sha256 }}"
+          Write-Host "Automatic cross-repository release publishing requires a valid token with access to $env:RELEASE_REPOSITORY."
