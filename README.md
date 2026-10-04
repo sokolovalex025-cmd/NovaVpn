@@ -16,3 +16,8 @@ Windows 10/11 x64 VPN client built with WPF and .NET 8.
 
 ## Important
 NOVA currently provides functional WireGuard/AmneziaWG connectivity. VLESS/Xray and OpenVPN entries in the UI are placeholders for the next protocol integration.
+
+## Release
+The public updater channel is configured for sokolovalex025-cmd/NovaVpn-Releases.
+
+Release 2.0.1 is the first public update package.
