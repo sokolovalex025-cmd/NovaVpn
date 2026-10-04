@@ -46,7 +46,7 @@ public partial class MainWindow : Window
         _trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(ShowWindow);
 
         _statusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-        _statusTimer.Tick += (_, _) => RefreshConnectionState;
+        _statusTimer.Tick += (_, _) => RefreshConnectionState();
         _statusTimer.Start();
     }
 
