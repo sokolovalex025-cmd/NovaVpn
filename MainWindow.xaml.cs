@@ -844,12 +844,14 @@ public partial class MainWindow : Window
 
     private static string EscapePs(string value) => value.Replace("'", "''");
 
+    private static string QuotePowerShellArgument(string value) => "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+
     private static void RunPowerShell(string command)
     {
         using var p = Process.Start(new ProcessStartInfo
         {
             FileName="powershell.exe",
-            Arguments=$@"-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command ""{command.Replace(""", "\"")}""",
+            Arguments="-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command " + QuotePowerShellArgument(command),
             UseShellExecute=false,
             CreateNoWindow=true,
             RedirectStandardError=true,
