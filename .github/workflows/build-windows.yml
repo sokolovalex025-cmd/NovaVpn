@@ -2,6 +2,13 @@ name: Build NOVA VPN
 on:
   push:
     branches: [ main ]
+    paths:
+      - '**.cs'
+      - '**.xaml'
+      - '**.csproj'
+      - '**.manifest'
+      - '.github/workflows/build-windows.yml'
+      - 'BUILD_TRIGGER.txt'
   workflow_dispatch:
 jobs:
   build:
