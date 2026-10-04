@@ -1,53 +1,31 @@
 name: Build NOVA VPN
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
-  workflow_dispatch:
-
-permissions:
-  contents: read
 
 jobs:
-  build-windows:
+  build:
     runs-on: windows-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
-
-      - name: Restore
-        run: dotnet restore .\NovaVpn.csproj
-
-      - name: Build
-        run: dotnet build .\NovaVpn.csproj --configuration Release --no-restore
+          dotnet-version: '8.0.x'
 
       - name: Publish
-        run: dotnet publish .\NovaVpn.csproj --configuration Release --runtime win-x64 --self-contained true --no-restore --output .\publish
+        shell: pwsh
+        run: dotnet publish NovaVpn.csproj -c Release -r win-x64 --self-contained true --output publish
 
-      - name: Create package
+      - name: Package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path .\package | Out-Null
-          Copy-Item .\publish\* .\package\ -Recurse -Force
-          @"
-NOVA VPN Windows x64
-====================
-Run NovaVpn.exe as administrator.
-Windows 10/11 x64.
-AmneziaWG or WireGuard must be installed separately.
-"@ | Set-Content .\package\README.txt -Encoding UTF8
-          Compress-Archive -Path .\package\* -DestinationPath .\NOVA-VPN-Windows-x64.zip -Force
+          Compress-Archive -Path publish\* -DestinationPath NOVA-VPN-Windows-x64.zip -Force
 
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: NOVA-VPN-Windows-x64
-          path: .\NOVA-VPN-Windows-x64.zip
-          if-no-files-found: error
+          path: NOVA-VPN-Windows-x64.zip
