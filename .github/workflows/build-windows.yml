@@ -11,14 +11,22 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Publish single EXE
-        run: dotnet publish NovaVpn.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+      - name: Restore
+        run: dotnet restore NovaVpn.csproj
+      - name: Build portable Windows x64
+        run: dotnet publish NovaVpn.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:PublishTrimmed=false -o publish
       - name: Package
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path package | Out-Null
-          Copy-Item publish\NovaVpn.exe package\NOVA-VPN.exe
-          Set-Content package\README.txt "NOVA VPN Windows 11 x64"
+          Copy-Item publish\* package\ -Recurse -Force
+          Set-Content package\README.txt @"
+NOVA VPN Windows x64
+Запуск: NovaVpn.exe
+Требуется Windows 10/11 x64.
+Приложение запускается с правами администратора.
+Для подключения нужен установленный AmneziaWG или WireGuard.
+"@
           Compress-Archive -Path package\* -DestinationPath NOVA-VPN-Windows-x64.zip -Force
       - uses: actions/upload-artifact@v4
         with:
