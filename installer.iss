@@ -21,6 +21,9 @@ UninstallDisplayIcon={app}\{#MyAppExeName}
 WizardStyle=modern
 SetupIconFile=nova.ico
 DisableProgramGroupPage=yes
+CloseApplications=yes
+RestartApplications=yes
+CloseApplicationsFilter=*.exe
 
 [Files]
 Source: "publish\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
