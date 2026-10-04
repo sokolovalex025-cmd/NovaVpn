@@ -20,10 +20,26 @@ jobs:
         shell: pwsh
         run: dotnet publish NovaVpn.csproj -c Release -r win-x64 --self-contained true --output publish
 
-      - name: Upload ready-to-run application
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+
+      - name: Build Windows installer
+        shell: pwsh
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss'
+
+      - name: Upload portable application
         uses: actions/upload-artifact@v4
         with:
-          name: NOVA-VPN-Windows-x64
+          name: NOVA-VPN-Windows-x64-Portable
           path: publish
+          if-no-files-found: error
+          compression-level: 6
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: NOVA-VPN-Windows-x64-Installer
+          path: installer\NOVA-VPN-Setup-x64.exe
           if-no-files-found: error
           compression-level: 6
