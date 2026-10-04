@@ -36,7 +36,7 @@ public partial class ServerEditorWindow : Window
 
     private void ConfigButton_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFileDialog
+        var dlg = new Microsoft.Win32.OpenFileDialog
         {
             Filter = "VPN config (*.conf)|*.conf|All files (*.*)|*.*",
             Title = "Выберите конфигурацию сервера"
@@ -62,19 +62,19 @@ public partial class ServerEditorWindow : Window
     {
         if (string.IsNullOrWhiteSpace(NameBox.Text))
         {
-            MessageBox.Show("Введите название сервера.", "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Information);
+            System.Windows.MessageBox.Show("Введите название сервера.", "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         if (string.IsNullOrWhiteSpace(HostBox.Text))
         {
-            MessageBox.Show("Введите IP или домен сервера.", "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Information);
+            System.Windows.MessageBox.Show("Введите IP или домен сервера.", "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         if (!int.TryParse(PortBox.Text, out var port) || port is < 1 or > 65535)
         {
-            MessageBox.Show("Укажите корректный порт от 1 до 65535.", "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Information);
+            System.Windows.MessageBox.Show("Укажите корректный порт от 1 до 65535.", "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
