@@ -95,7 +95,7 @@
                 <StackPanel>
                     <TextBlock Text="Настройки" Foreground="White" FontSize="30" FontWeight="SemiBold"/>
                     <CheckBox x:Name="AutostartBox" Content="Запускать NOVA вместе с Windows" Foreground="#D9E0EA" FontSize="15" Margin="0,28,0,18" Checked="Autostart_Changed" Unchecked="Autostart_Changed"/>
-                    <CheckBox x:Name="MinimizeBox" Content="Сворачивать приложение при запуске" Foreground="#D9E0EA" FontSize="15" Margin="0,0,0,22"/>
+                    <CheckBox x:Name="MinimizeBox" IsChecked="True" Content="Сворачивать приложение при запуске" Foreground="#D9E0EA" FontSize="15" Margin="0,0,0,22"/>
                     <TextBlock Text="Папка конфигураций" Foreground="#8C98A8" FontSize="12"/>
                     <TextBlock x:Name="ConfigFolderText" Foreground="#D9E0EA" FontSize="14" TextWrapping="Wrap" Margin="0,6,0,20"/>
                     <Button Content="Открыть папку конфигураций" Click="OpenConfigs_Click" Width="220" HorizontalAlignment="Left"/>
