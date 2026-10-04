@@ -118,7 +118,7 @@ public partial class MainWindow : Window
         if (_selectedServer is null)
         {
             ShowPanel(ServersPanel);
-            MessageBox.Show("Сначала добавьте или выберите сервер.", "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Information);
+            System.Windows.MessageBox.Show("Сначала добавьте или выберите сервер.", "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         ConnectServer(_selectedServer);
@@ -159,7 +159,7 @@ public partial class MainWindow : Window
             _connected = false;
             StatusText.Text = "ОШИБКА";
             SideConnectionText.Text = "Ошибка подключения";
-            MessageBox.Show(ex.Message, "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Windows.MessageBox.Show(ex.Message, "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -173,7 +173,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Warning);
+            System.Windows.MessageBox.Show(ex.Message, "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
         {
@@ -203,7 +203,7 @@ public partial class MainWindow : Window
     {
         if (_selectedServer is null)
         {
-            MessageBox.Show("Выберите сервер.", "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Information);
+            System.Windows.MessageBox.Show("Выберите сервер.", "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -230,7 +230,7 @@ public partial class MainWindow : Window
         if (_connected && _tunnelName == Path.GetFileNameWithoutExtension(_selectedServer.ConfigPath))
             Disconnect();
 
-        if (MessageBox.Show($"Удалить сервер «{_selectedServer.Name}»?", "NOVA VPN", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (System.Windows.MessageBox.Show($"Удалить сервер «{_selectedServer.Name}»?", "NOVA VPN", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
         _servers.RemoveAll(s => s.Id == _selectedServer.Id);
@@ -244,7 +244,7 @@ public partial class MainWindow : Window
 
     private void ImportConfig()
     {
-        var dlg = new OpenFileDialog
+        var dlg = new Microsoft.Win32.OpenFileDialog
         {
             Filter = "VPN config (*.conf)|*.conf|All files (*.*)|*.*",
             Title = "Выберите конфигурацию AmneziaWG / WireGuard"
@@ -273,12 +273,12 @@ public partial class MainWindow : Window
             UpdateSelectedServerUi();
             ShowPanel(HomePanel);
 
-            if (MessageBox.Show($"Конфигурация привязана к серверу «{selected.Name}». Подключиться сейчас?", "NOVA VPN", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+            if (System.Windows.MessageBox.Show($"Конфигурация привязана к серверу «{selected.Name}». Подключиться сейчас?", "NOVA VPN", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
                 ConnectServer(selected);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Windows.MessageBox.Show(ex.Message, "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -389,7 +389,7 @@ public partial class MainWindow : Window
     {
         if (_servers.Count == 0)
         {
-            MessageBox.Show("Сначала добавьте сервер.", "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Information);
+            System.Windows.MessageBox.Show("Сначала добавьте сервер.", "NOVA VPN", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -439,7 +439,7 @@ public partial class MainWindow : Window
             : $"VPN-движок найден:\n{engine}\n\nСерверов: {_servers.Count}\nКонфигураций: {_servers.Count(s => !string.IsNullOrWhiteSpace(s.ConfigPath))}\nАрхитектура процесса: x64";
 
         if (showDialog)
-            MessageBox.Show(DiagnosticsText.Text, "Диагностика NOVA", MessageBoxButton.OK,
+            System.Windows.MessageBox.Show(DiagnosticsText.Text, "Диагностика NOVA", MessageBoxButton.OK,
                 engine is null ? MessageBoxImage.Warning : MessageBoxImage.Information);
     }
 
