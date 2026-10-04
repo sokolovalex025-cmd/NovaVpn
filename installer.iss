@@ -1,5 +1,5 @@
 #define MyAppName "NOVA VPN"
-#define MyAppVersion "2.0.0"
+#define MyAppVersion "2.0.1"
 #define MyAppPublisher "NOVA"
 #define MyAppExeName "NovaVpn.exe"
 
