@@ -1,41 +1,53 @@
 name: Build NOVA VPN
+
 on:
   push:
-    branches: [ main ]
-    paths:
-      - '**.cs'
-      - '**.xaml'
-      - '**.csproj'
-      - '**.manifest'
-      - '.github/workflows/build-windows.yml'
-      - 'BUILD_TRIGGER.txt'
+    branches:
+      - main
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
-  build:
+  build-windows:
     runs-on: windows-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: 8.0.x
+
       - name: Restore
-        run: dotnet restore NovaVpn.csproj
-      - name: Build portable Windows x64
-        run: dotnet publish NovaVpn.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:PublishTrimmed=false -o publish
-      - name: Package
+        run: dotnet restore .\NovaVpn.csproj
+
+      - name: Build
+        run: dotnet build .\NovaVpn.csproj --configuration Release --no-restore
+
+      - name: Publish
+        run: dotnet publish .\NovaVpn.csproj --configuration Release --runtime win-x64 --self-contained true --no-restore --output .\publish
+
+      - name: Create package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path package | Out-Null
-          Copy-Item publish\* package\ -Recurse -Force
-          Set-Content package\README.txt @"
+          New-Item -ItemType Directory -Force -Path .\package | Out-Null
+          Copy-Item .\publish\* .\package\ -Recurse -Force
+          @"
 NOVA VPN Windows x64
-Запуск: NovaVpn.exe
-Требуется Windows 10/11 x64.
-Приложение запускается с правами администратора.
-Для подключения нужен установленный AmneziaWG или WireGuard.
-"@
-          Compress-Archive -Path package\* -DestinationPath NOVA-VPN-Windows-x64.zip -Force
-      - uses: actions/upload-artifact@v4
+====================
+Run NovaVpn.exe as administrator.
+Windows 10/11 x64.
+AmneziaWG or WireGuard must be installed separately.
+"@ | Set-Content .\package\README.txt -Encoding UTF8
+          Compress-Archive -Path .\package\* -DestinationPath .\NOVA-VPN-Windows-x64.zip -Force
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
         with:
           name: NOVA-VPN-Windows-x64
-          path: NOVA-VPN-Windows-x64.zip
+          path: .\NOVA-VPN-Windows-x64.zip
+          if-no-files-found: error
