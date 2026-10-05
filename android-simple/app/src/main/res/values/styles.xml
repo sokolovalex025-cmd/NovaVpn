@@ -1,0 +1,5 @@
+<resources>
+<style name="Theme.NOVA" parent="Theme.Material3.Dark.NoActionBar">
+<item name="android:fontFamily">sans</item><item name="android:navigationBarColor">#080A10</item><item name="android:statusBarColor">#080A10</item><item name="colorPrimary">#7C5CFF</item><item name="colorSecondary">#35D6C6</item>
+</style>
+</resources>
