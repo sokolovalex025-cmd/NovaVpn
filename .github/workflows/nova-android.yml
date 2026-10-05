@@ -22,6 +22,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10'
+      - name: Download OpenVPN Android native engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p android-simple/app/src/main/jniLibs/arm64-v8a android-simple/app/src/main/jniLibs/armeabi-v7a
+          API="https://api.github.com/repos/gxosty/openvpn-android-prebuilt/releases/latest"
+          for ABI in arm64-v8a armeabi-v7a; do
+            ASSET=$(curl -fsSL "$API" | jq -r --arg abi "$ABI" '.assets[] | select(.name | test("android21-"+$abi+"-static-deps\\.tar\\.gz$")) | .browser_download_url' | head -1)
+            test -n "$ASSET"
+            curl -fL "$ASSET" -o "/tmp/openvpn-$ABI.tar.gz"
+            tar -xzf "/tmp/openvpn-$ABI.tar.gz" -C /tmp
+            SRC=$(find /tmp -path "*/jniLibs/$ABI/libopenvpnexec.so" -print -quit)
+            test -n "$SRC"
+            cp "$(dirname "$SRC")/libopenvpnexec.so" "android-simple/app/src/main/jniLibs/$ABI/libopenvpnexec.so"
+            if [ -f "$(dirname "$SRC")/libopenvpn.so" ]; then cp "$(dirname "$SRC")/libopenvpn.so" "android-simple/app/src/main/jniLibs/$ABI/libopenvpn.so"; fi
+            sha256sum "android-simple/app/src/main/jniLibs/$ABI/libopenvpnexec.so"
+          done
       - run: cd android-simple && gradle test
       - run: cd android-simple && gradle assembleDebug
       - uses: actions/upload-artifact@v4
