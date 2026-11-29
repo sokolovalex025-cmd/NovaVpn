@@ -75,7 +75,7 @@ def create_server(r:NewServer):
  c=db();exists=c.execute('SELECT 1 FROM servers WHERE id=?',(ident,)).fetchone() or c.execute('SELECT 1 FROM agent_tokens WHERE server_id=?',(ident,)).fetchone()
  if exists: c.close();raise HTTPException(409,'Server ID already exists')
  base=os.getenv('NOVA_CENTRAL_URL','').rstrip('/')
- if not base: raise HTTPException(400,'Set NOVA_CENTRAL_URL in central environment (HTTPS URL)')
+ if not base or not base.startswith('https://'): raise HTTPException(400,'NOVA_CENTRAL_URL must be a public HTTPS URL')
  token=secrets.token_urlsafe(32)
  c.execute('INSERT INTO agent_tokens(server_id,token,created) VALUES(?,?,?)',(ident,token,time.time()));c.commit();c.close()
  country=r.country.replace("'","")
