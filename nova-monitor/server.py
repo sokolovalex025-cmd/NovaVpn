@@ -28,7 +28,8 @@ class CommandResult(BaseModel):
 
 def verify_agent(server_id, authorization):
  c=db();row=c.execute('SELECT token FROM agent_tokens WHERE server_id=?',(server_id,)).fetchone();c.close()
- if not row or not secrets.compare_digest(authorization or '', 'Bearer '+row['token']): raise HTTPException(401,'Invalid agent credentials')
+ expected='Bearer '+(row['token'] if row else TOKEN)
+ if not secrets.compare_digest(authorization or '', expected): raise HTTPException(401,'Invalid agent credentials')
 def telegram(msg):
  token=os.getenv('TG_TOKEN','');chat=os.getenv('TG_CHAT','')
  if not token or not chat:return
