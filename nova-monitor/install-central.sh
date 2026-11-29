@@ -12,12 +12,12 @@ chmod 0755 /opt/nova-monitor/update.sh
 python3 -m venv /opt/nova-monitor/venv
 /opt/nova-monitor/venv/bin/pip install --upgrade pip fastapi uvicorn
 TOKEN=${NOVA_TOKEN:-$(python3 -c 'import secrets;print(secrets.token_urlsafe(32))')}
-read -rp 'Dashboard username [admin]: ' USER;USER=${USER:-admin}
-while true; do
- read -rsp 'Dashboard password (12+ chars, letters/digits/._- only): ' PASS;echo
- [[ ${#PASS} -ge 12 && "$PASS" =~ ^[a-zA-Z0-9._-]+$ ]] && break
- echo 'Invalid password. Use at least 12 characters: letters, digits, dot, underscore or hyphen. Try again.'
-done
+USER="nova$(python3 -c 'import secrets;print(secrets.token_hex(3))')"
+PASS="$(python3 -c 'import secrets;print(secrets.token_urlsafe(18))')"
+echo "Generated dashboard credentials:"
+echo "Username: $USER"
+echo "Password: $PASS"
+echo "Save these now; change them later."
 read -rsp 'Telegram bot token (optional): ' TG_TOKEN;echo
 read -rp 'Dashboard domain (e.g. monitor.example.com): ' DOMAIN
 DOMAIN=${DOMAIN#https://};DOMAIN=${DOMAIN#http://};DOMAIN=${DOMAIN%%/*}
