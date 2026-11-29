@@ -22,7 +22,7 @@ read -rsp 'Telegram bot token (optional): ' TG_TOKEN;echo
 read -rp 'Dashboard domain (e.g. monitor.example.com): ' DOMAIN
 DOMAIN=${DOMAIN#https://};DOMAIN=${DOMAIN#http://};DOMAIN=${DOMAIN%%/*}
 [[ "$DOMAIN" =~ ^[a-zA-Z0-9.-]+$ && "$DOMAIN" == *.* ]] || { echo 'Invalid domain';exit 1; }
-CENTRAL_URL="https://$DOMAIN"
+CENTRAL_URL="https://$DOMAIN:9444"
 read -rp 'Telegram chat ID (optional): ' TG_CHAT
 read -rp 'Email for Let’s Encrypt (optional, for certificate notices): ' EMAIL
 printf '%s\n' "$TOKEN" >/opt/nova-monitor/token;chmod 600 /opt/nova-monitor/token
@@ -75,9 +75,29 @@ systemctl enable --now nginx
 systemctl daemon-reload
 systemctl enable --now nova-monitor
 if [[ -n "$EMAIL" ]]; then
- certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos -m "$EMAIL" --redirect || echo 'Certificate setup failed. Check DNS and ports 80/443; HTTP proxy config remains.'
+ certbot certonly --nginx -d "$DOMAIN" --non-interactive --agree-tos -m "$EMAIL" || echo 'Certificate setup failed.'
 else
- certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos --register-unsafely-without-email --redirect || echo 'Certificate setup failed. Check DNS and ports 80/443; HTTP proxy config remains.'
+ certbot certonly --nginx -d "$DOMAIN" --non-interactive --agree-tos --register-unsafely-without-email || echo 'Certificate setup failed.'
+fi
+if [[ -f "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" ]]; then
+ cat >/etc/nginx/sites-available/nova-monitor <<EOF2
+server {
+    listen 9444 ssl;
+    listen [::]:9444 ssl;
+    server_name $DOMAIN;
+    ssl_certificate /etc/letsencrypt/live/$DOMAIN/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/$DOMAIN/privkey.pem;
+    location / {
+        proxy_pass http://127.0.0.1:8787;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}
+EOF2
+ nginx -t && systemctl reload nginx
 fi
 echo "NOVA Monitor installed. URL: $CENTRAL_URL"
 echo 'Agent token file: /opt/nova-monitor/token'
