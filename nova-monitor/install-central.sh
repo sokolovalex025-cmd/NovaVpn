@@ -16,10 +16,15 @@ USER="nova$(python3 -c 'import secrets;print(secrets.token_hex(3))')"
 PASS="$(python3 -c 'import secrets;print(secrets.token_urlsafe(18))')"
 read -rsp 'Telegram bot token (optional): ' TG_TOKEN;echo
 while true; do
- read -rp 'Dashboard domain (e.g. monitor.example.com): ' DOMAIN
- DOMAIN=${DOMAIN#https://};DOMAIN=${DOMAIN#http://};DOMAIN=${DOMAIN%%/*};DOMAIN=${DOMAIN%%:*}
- if [[ "$DOMAIN" =~ ^[a-zA-Z0-9.-]+$ && "$DOMAIN" == *.* && "$DOMAIN" != .* && "$DOMAIN" != *..* ]]; then break; fi
- echo 'Invalid domain. Try again.'
+ read -rp 'Dashboard domain (e.g. monitor.example.com): ' DOMAIN || exit 1
+ DOMAIN="$(printf '%s' "$DOMAIN" | tr -d '[:space:]')"
+ DOMAIN=${DOMAIN#https://}; DOMAIN=${DOMAIN#http://}
+ DOMAIN=${DOMAIN%%/*}; DOMAIN=${DOMAIN%%\?*}; DOMAIN=${DOMAIN%%#*}
+ DOMAIN=${DOMAIN%%:*}; DOMAIN=${DOMAIN%.}
+ DOMAIN="$(printf '%s' "$DOMAIN" | tr '[:upper:]' '[:lower:]')"
+ # Validate DNS name label-by-label; reject malformed or bare IP addresses.
+ if [[ "$DOMAIN" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ ]]; then break; fi
+ echo 'Invalid domain. Enter a real DNS hostname, e.g. monitor.example.com (not an IP).'
 done
 CENTRAL_URL="https://$DOMAIN:9444"
 read -rp 'Telegram chat ID (optional): ' TG_CHAT
