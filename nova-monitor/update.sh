@@ -9,7 +9,7 @@ trap 'rm -rf "$TMP"' EXIT
 cp -a "$DIR/server.py" "$BACKUP/server.py"
 [[ -f /opt/nova-monitor/data.sqlite3 ]] && cp -a /opt/nova-monitor/data.sqlite3 "$BACKUP/data.sqlite3" || true
 [[ -f /etc/nova-monitor.env ]] && cp -a /etc/nova-monitor.env "$BACKUP/nova-monitor.env" || true
-curl -fsSL "$BASE/server.py" -o "$TMP/server.py"
+curl -fsSL "$BASE/server.py?nocache=$(date +%s)" -o "$TMP/server.py"
 python3 -m py_compile "$TMP/server.py"
 install -m 0644 "$TMP/server.py" "$DIR/server.py"
 systemctl restart nova-monitor
