@@ -14,14 +14,13 @@ python3 -m venv /opt/nova-monitor/venv
 TOKEN=${NOVA_TOKEN:-$(python3 -c 'import secrets;print(secrets.token_urlsafe(32))')}
 USER="nova$(python3 -c 'import secrets;print(secrets.token_hex(3))')"
 PASS="$(python3 -c 'import secrets;print(secrets.token_urlsafe(18))')"
-echo "Generated dashboard credentials:"
-echo "Username: $USER"
-echo "Password: $PASS"
-echo "Save these now; change them later."
 read -rsp 'Telegram bot token (optional): ' TG_TOKEN;echo
-read -rp 'Dashboard domain (e.g. monitor.example.com): ' DOMAIN
-DOMAIN=${DOMAIN#https://};DOMAIN=${DOMAIN#http://};DOMAIN=${DOMAIN%%/*}
-[[ "$DOMAIN" =~ ^[a-zA-Z0-9.-]+$ && "$DOMAIN" == *.* ]] || { echo 'Invalid domain';exit 1; }
+while true; do
+ read -rp 'Dashboard domain (e.g. monitor.example.com): ' DOMAIN
+ DOMAIN=${DOMAIN#https://};DOMAIN=${DOMAIN#http://};DOMAIN=${DOMAIN%%/*};DOMAIN=${DOMAIN%%:*}
+ if [[ "$DOMAIN" =~ ^[a-zA-Z0-9.-]+$ && "$DOMAIN" == *.* && "$DOMAIN" != .* && "$DOMAIN" != *..* ]]; then break; fi
+ echo 'Invalid domain. Try again.'
+done
 CENTRAL_URL="https://$DOMAIN:9444"
 read -rp 'Telegram chat ID (optional): ' TG_CHAT
 read -rp 'Email for Let’s Encrypt (optional, for certificate notices): ' EMAIL
@@ -99,5 +98,11 @@ server {
 EOF2
  nginx -t && systemctl reload nginx
 fi
-echo "NOVA Monitor installed. URL: $CENTRAL_URL"
+echo
+echo '========== NOVA MONITOR =========='
+echo "Website: $CENTRAL_URL"
+echo "Username: $USER"
+echo "Password: $PASS"
+echo '================================='
+echo 'Save the credentials above.'
 echo 'Agent token file: /opt/nova-monitor/token'
