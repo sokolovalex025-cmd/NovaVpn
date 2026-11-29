@@ -7,10 +7,10 @@ mkdir -p /opt/nova-monitor
 install -m 0644 server.py /opt/nova-monitor/server.py
 python3 -m venv /opt/nova-monitor/venv
 /opt/nova-monitor/venv/bin/pip install --upgrade pip fastapi uvicorn
-TOKEN=${NOVA_TOKEN:-$(python3 -c 'import secrets;print(secrets.token_urlsafe(32))'}
+TOKEN=${NOVA_TOKEN:-$(python3 -c 'import secrets;print(secrets.token_urlsafe(32))')}
 read -rp 'Dashboard username [admin]: ' USER;USER=${USER:-admin}
 read -rsp 'Dashboard password (min 12 chars): ' PASS;echo
-[[ ${#PASS} -ge 12 ]] || { echo 'Password too short';exit 1; }
+[[ ${#PASS} -ge 12 && "$PASS" =~ ^[a-zA-Z0-9._-]+$ ]] || { echo 'Use a password of at least 12 characters: letters, digits, . _ - only';exit 1; }
 read -rsp 'Telegram bot token (optional, Enter to skip): ' TG_TOKEN;echo
 read -rp 'Telegram chat ID (optional, Enter to skip): ' TG_CHAT
 install -d -m 700 /opt/nova-monitor
