@@ -9,7 +9,7 @@ read -rp 'Dashboard username [admin]: ' USER;USER=${USER:-admin}
 read -rsp 'Dashboard password (12+ chars, letters/digits/._- only): ' PASS;echo
 [[ ${#PASS} -ge 12 && "$PASS" =~ ^[a-zA-Z0-9._-]+$ ]] || { echo 'Password format/length invalid';exit 1; }
 read -rsp 'Telegram bot token (optional): ' TG_TOKEN;echo
-read -rp 'Telegram chat ID (optional): ' TG_CHAT
+read -rp 'Public HTTPS dashboard URL (e.g. https://monitor.example.com): ' CENTRAL_URL\nread -rp 'Telegram chat ID (optional): ' TG_CHAT
 printf '%s\n' "$TOKEN" >/opt/nova-monitor/token;chmod 600 /opt/nova-monitor/token
 cat >/etc/nova-monitor.env <<EOF
 NOVA_TOKEN=$TOKEN
