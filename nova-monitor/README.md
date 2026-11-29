@@ -1,35 +1,22 @@
-# NOVA Monitor v1.4
+# NOVA Monitor v1.5
 
-Ubuntu 24.04 VPS monitoring dashboard with mobile-first Android PWA UI, map, server metrics/history, Telegram alerts and restricted remote service restart actions.
+Monitoring dashboard for Ubuntu 24.04 VPS: mobile/PWA interface, server search and Online/Offline filters, metrics/history, map, Telegram alerts, service restart actions and OTA updater.
 
-## v1.4 Mobile improvements
-- Responsive mobile layout and compact dashboard cards.
-- Server search (name, ID, country, IP) and All/Online/Offline filters.
-- PWA manifest, standalone install mode and app icon endpoints.
-- Mobile-friendly service restart controls.
-
-## v1.3 onboarding
-- Dashboard **Add server** flow generates agent install command.
-- Existing database/history schema retained.
-
-## Install / update notes
-These commits update source files only; they do not automatically deploy to an existing VPS. For an existing installation, back up `/opt/nova-monitor` and the database first, then manually replace `server.py` and restart the service. Automatic OTA/rollback is not yet implemented.
-
-## Android install
-Open dashboard URL in Chrome on Android, menu → Install app / Add to Home screen. HTTPS is required for PWA install and Service Worker support.
-
-## Central install
-Download `server.py` and `install-central.sh` to same directory and run:
+## Quick central installation
+Run as root on the central VPS:
 ```bash
-chmod +x install-central.sh && ./install-central.sh
+curl -fsSL https://raw.githubusercontent.com/sokolovalex025-cmd/NovaVpn/main/nova-monitor/install.sh | bash
 ```
+Installer downloads the dashboard and installer files, then prompts for credentials, Telegram settings and public HTTPS URL. Dashboard remains bound to localhost:8787; configure HTTPS reverse proxy.
 
-## Add servers
-Use the dashboard **Добавить сервер** action and copy generated command to the target VPS.
+## OTA update
+After installing v1.5, use **⬆ Обновить NOVA** in the dashboard. Updater downloads current server.py from the repository, syntax-checks it, backs up server.py and database, applies it and restarts the service. If the service is not active after restart, it rolls server.py back and restarts again.
+
+## Android
+Use Chrome on Android over HTTPS and menu → Install app/Add to Home screen.
+
+## Add agent
+Dashboard → **Добавить сервер**, then copy and execute the displayed command on target VPS.
 
 ## Security
-- Basic Auth for dashboard/API; shared agent bearer token remains in this version.
-- HTTPS reverse proxy and strong credentials are essential.
-- Remote restart controls are limited; restarting Docker may disrupt workloads.
-- Metrics are whole-system and geolocation may be approximate.
-- OTA, per-agent tokens, backup UI, audit hardening and signed releases remain planned.
+Basic Auth protects dashboard. Agent uses a shared bearer token in this version. HTTPS, firewall protection and strong credentials are required. OTA applies the repository's current main branch source; review code and keep backups.
