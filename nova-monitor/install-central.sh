@@ -15,20 +15,13 @@ TOKEN=${NOVA_TOKEN:-$(python3 -c 'import secrets;print(secrets.token_urlsafe(32)
 USER="nova$(python3 -c 'import secrets;print(secrets.token_hex(3))')"
 PASS="$(python3 -c 'import secrets;print(secrets.token_urlsafe(18))')"
 read -rsp 'Telegram bot token (optional): ' TG_TOKEN;echo
-while true; do
- read -rp 'Dashboard domain (e.g. monitor.example.com): ' DOMAIN || exit 1
- DOMAIN="$(printf '%s' "$DOMAIN" | tr -d '[:space:]')"
- DOMAIN=${DOMAIN#https://}; DOMAIN=${DOMAIN#http://}
- DOMAIN=${DOMAIN%%/*}; DOMAIN=${DOMAIN%%\?*}; DOMAIN=${DOMAIN%%#*}
- DOMAIN=${DOMAIN%%:*}; DOMAIN=${DOMAIN%.}
- DOMAIN="$(printf '%s' "$DOMAIN" | tr '[:upper:]' '[:lower:]')"
- # Validate DNS name label-by-label; reject malformed or bare IP addresses.
- if [[ "$DOMAIN" =~ ^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$ ]]; then break; fi
- echo 'Invalid domain. Enter a real DNS hostname, e.g. monitor.example.com (not an IP).'
-done
-CENTRAL_URL="https://$DOMAIN:9444"
 read -rp 'Telegram chat ID (optional): ' TG_CHAT
-read -rp 'Email for Let’s Encrypt (optional, for certificate notices): ' EMAIL
+# Auto hostname based on public IPv4 using nip.io; no domain input required
+PUBLIC_IP="$(curl -4fsS --max-time 10 https://api.ipify.org || curl -4fsS --max-time 10 https://ifconfig.me/ip || true)"
+if [[ ! "$PUBLIC_IP" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then echo 'Unable to detect public IPv4.'; exit 1; fi
+DOMAIN="$PUBLIC_IP.nip.io"
+CENTRAL_URL="https://$DOMAIN:9444"
+EMAIL=""
 printf '%s\n' "$TOKEN" >/opt/nova-monitor/token;chmod 600 /opt/nova-monitor/token
 cat >/etc/nova-monitor.env <<EOF
 NOVA_TOKEN=$TOKEN
@@ -56,20 +49,13 @@ User=root
 [Install]
 WantedBy=multi-user.target
 EOF
-# Automatically create Nginx reverse proxy placeholder (HTTP first, Certbot upgrades to HTTPS)
+# HTTP listener for certificate issuance; final dashboard is HTTPS on 9444
 cat >/etc/nginx/sites-available/nova-monitor <<EOF
 server {
-    listen 80;
-    listen [::]:80;
-    server_name $DOMAIN;
-    location / {
-        proxy_pass http://127.0.0.1:8787;
-        proxy_http_version 1.1;
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
-    }
+ listen 80;
+ listen [::]:80;
+ server_name $DOMAIN;
+ location / { return 404; }
 }
 EOF
 ln -sf /etc/nginx/sites-available/nova-monitor /etc/nginx/sites-enabled/nova-monitor
@@ -78,32 +64,29 @@ nginx -t
 systemctl enable --now nginx
 systemctl daemon-reload
 systemctl enable --now nova-monitor
-if [[ -n "$EMAIL" ]]; then
- certbot certonly --nginx -d "$DOMAIN" --non-interactive --agree-tos -m "$EMAIL" || echo 'Certificate setup failed.'
-else
- certbot certonly --nginx -d "$DOMAIN" --non-interactive --agree-tos --register-unsafely-without-email || echo 'Certificate setup failed.'
-fi
-if [[ -f "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" ]]; then
- cat >/etc/nginx/sites-available/nova-monitor <<EOF2
+certbot certonly --nginx -d "$DOMAIN" --non-interactive --agree-tos --register-unsafely-without-email || {
+ echo 'Lets Encrypt failed; creating fallback certificate.'
+ mkdir -p /etc/letsencrypt/live/$DOMAIN
+ openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout /etc/letsencrypt/live/$DOMAIN/privkey.pem -out /etc/letsencrypt/live/$DOMAIN/fullchain.pem -subj "/CN=$DOMAIN"
+}
+cat >/etc/nginx/sites-available/nova-monitor <<EOF2
 server {
-    listen 9444 ssl;
-    listen [::]:9444 ssl;
-    server_name $DOMAIN;
-    ssl_certificate /etc/letsencrypt/live/$DOMAIN/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/$DOMAIN/privkey.pem;
-    location / {
-        proxy_pass http://127.0.0.1:8787;
-        proxy_http_version 1.1;
-        proxy_set_header Host \$host;
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto https;
-    }
+ listen 9444 ssl;
+ listen [::]:9444 ssl;
+ server_name $DOMAIN;
+ ssl_certificate /etc/letsencrypt/live/$DOMAIN/fullchain.pem;
+ ssl_certificate_key /etc/letsencrypt/live/$DOMAIN/privkey.pem;
+ location / {
+  proxy_pass http://127.0.0.1:8787;
+  proxy_http_version 1.1;
+  proxy_set_header Host \$host;
+  proxy_set_header X-Real-IP \$remote_addr;
+  proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+  proxy_set_header X-Forwarded-Proto https;
+ }
 }
 EOF2
- nginx -t && systemctl reload nginx
-fi
-echo
+nginx -t && systemctl reload nginx
 echo '========== NOVA MONITOR =========='
 echo "Website: $CENTRAL_URL"
 echo "Username: $USER"
