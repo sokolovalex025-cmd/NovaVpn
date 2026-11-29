@@ -4,14 +4,13 @@ from fastapi.responses import HTMLResponse,Response,JSONResponse
 from pydantic import BaseModel
 DB=os.environ.get('NOVA_DB','/opt/nova-monitor/data.sqlite3');TOKEN=os.environ.get('NOVA_TOKEN','');USER=os.environ.get('NOVA_USER','admin');PASS=os.environ.get('NOVA_PASS','')
 if not TOKEN or not PASS:raise RuntimeError('NOVA_TOKEN and NOVA_PASS required')
-app=FastAPI(title='NOVA Monitor v2.0')
+app=FastAPI(title='NOVA Monitor v1.5 OTA')
 def db():
  c=sqlite3.connect(DB);c.row_factory=sqlite3.Row
  c.execute('CREATE TABLE IF NOT EXISTS servers (id TEXT PRIMARY KEY,name TEXT,country TEXT,lat REAL,lon REAL,ip TEXT,seen REAL,payload TEXT)')
  c.execute('CREATE TABLE IF NOT EXISTS history (id TEXT,ts REAL,cpu REAL,ram REAL,disk REAL,rx REAL,tx REAL)')
  c.execute('CREATE TABLE IF NOT EXISTS alerts (id TEXT,kind TEXT,ts REAL,PRIMARY KEY(id,kind))')
  c.execute('CREATE TABLE IF NOT EXISTS commands (cmd_id INTEGER PRIMARY KEY AUTOINCREMENT,server_id TEXT,action TEXT,status TEXT,result TEXT,created REAL)')
- c.execute('CREATE TABLE IF NOT EXISTS agent_tokens (server_id TEXT PRIMARY KEY,token TEXT NOT NULL,created REAL NOT NULL)')
  c.commit();return c
 @app.middleware('http')
 async def auth(request:Request,call_next):
@@ -72,8 +71,7 @@ def create_server(r:NewServer):
  if exists: raise HTTPException(409,'Server ID already exists')
  base=os.getenv('NOVA_CENTRAL_URL','').rstrip('/')
  if not base: raise HTTPException(400,'Set NOVA_CENTRAL_URL in central environment (HTTPS URL)')
- token=secrets.token_urlsafe(32)
- c=db();c.execute('INSERT INTO agent_tokens(server_id,token,created) VALUES(?,?,?)',(ident,token,time.time()));c.commit();c.close()
+ token=TOKEN
  country=r.country.replace("'","")
  name=r.name.replace("'","")
  args=[base,token,ident,name,country]
