@@ -69,7 +69,7 @@ def commands():
                 except Exception as e:
                     msg = str(e)[:500]
             try:
-                send('/api/agent/result', {'cmd_id': c.get('cmd_id'), 'ok': ok, 'result': msg})
+                send('/api/agent/result', {'cmd_id': c.get('cmd_id'), 'server_id': SERVER_ID, 'ok': ok, 'result': msg})
             except Exception as e:
                 print('command result error:', e, flush=True)
     except Exception as e:
