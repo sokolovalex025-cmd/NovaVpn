@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+BASE="https://raw.githubusercontent.com/sokolovalex025-cmd/NovaVpn/main/nova-monitor"
+DIR=/opt/nova-monitor
+TMP=$(mktemp -d)
+BACKUP="/opt/nova-monitor-backups/$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$BACKUP" "$TMP"
+trap 'rm -rf "$TMP"' EXIT
+cp -a "$DIR/server.py" "$BACKUP/server.py"
+[[ -f /opt/nova-monitor/data.sqlite3 ]] && cp -a /opt/nova-monitor/data.sqlite3 "$BACKUP/data.sqlite3" || true
+[[ -f /etc/nova-monitor.env ]] && cp -a /etc/nova-monitor.env "$BACKUP/nova-monitor.env" || true
+curl -fsSL "$BASE/server.py" -o "$TMP/server.py"
+python3 -m py_compile "$TMP/server.py"
+install -m 0644 "$TMP/server.py" "$DIR/server.py"
+systemctl restart nova-monitor
+sleep 3
+if systemctl is-active --quiet nova-monitor && curl -fsS http://127.0.0.1:8787/api/version >/dev/null; then
+ echo "NOVA Monitor updated successfully. Backup: $BACKUP"
+else
+ echo "Update validation failed; rolling back"
+ cp -a "$BACKUP/server.py" "$DIR/server.py"
+ systemctl restart nova-monitor
+ exit 1
+fi
