@@ -2,16 +2,17 @@
 set -euo pipefail
 [[ $EUID -eq 0 ]] || { echo 'Run as root';exit 1; }
 URL="${1:-}";TOKEN="${2:-}";ID="${3:-}";NAME="${4:-}";COUNTRY="${5:-}";LAT="${6:-0}";LON="${7:-0}"
-cd "$(dirname "$0")";apt-get update;apt-get install -y python3 python3-venv
-mkdir -p /opt/nova-agent;install -m 0644 agent.py /opt/nova-agent/agent.py
+apt-get update;apt-get install -y python3 python3-venv
+mkdir -p /opt/nova-agent
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+if [[ -f "$SCRIPT_DIR/agent.py" ]]; then install -m 0644 "$SCRIPT_DIR/agent.py" /opt/nova-agent/agent.py
+else curl -fsSL https://raw.githubusercontent.com/sokolovalex025-cmd/NovaVpn/main/nova-monitor/agent.py -o /opt/nova-agent/agent.py; fi
 python3 -m venv /opt/nova-agent/venv;/opt/nova-agent/venv/bin/pip install psutil
-read -rp 'Central URL (HTTPS): ' URL
-read -rp 'Agent token: ' TOKEN
-read -rp 'Server ID (unique): ' ID
-read -rp 'Display name: ' NAME
-read -rp 'Country (blank = auto): ' COUNTRY
-read -rp 'Latitude (0 = auto): ' LAT
-read -rp 'Longitude (0 = auto): ' LON
+if [[ -z "$URL" ]];then read -rp 'Central URL (HTTPS): ' URL;fi
+if [[ -z "$TOKEN" ]];then read -rp 'Agent token: ' TOKEN;fi
+if [[ -z "$ID" ]];then read -rp 'Server ID: ' ID;fi
+if [[ -z "$NAME" ]];then read -rp 'Display name: ' NAME;fi
+if [[ -z "$COUNTRY" ]];then read -rp 'Country: ' COUNTRY;fi
 cat >/etc/nova-agent.env <<EOF
 NOVA_URL=$URL
 NOVA_TOKEN=$TOKEN
@@ -36,4 +37,4 @@ RestartSec=5
 WantedBy=multi-user.target
 EOF
 systemctl daemon-reload;systemctl enable --now nova-agent
-echo 'Agent installed and running.'
+echo 'NOVA Agent installed and running.'
