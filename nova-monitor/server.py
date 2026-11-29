@@ -92,6 +92,9 @@ def servers():
 @app.get('/api/history/{server_id}')
 def history(server_id:str):
  c=db();rows=c.execute('SELECT ts,cpu,ram,disk,rx,tx FROM history WHERE id=? ORDER BY ts DESC LIMIT 300',(server_id,)).fetchall();c.close();return [dict(x) for x in rows]
+@app.get('/api/alerts')
+def get_alerts():
+ c=db();rows=c.execute('SELECT id,kind,ts FROM alerts ORDER BY ts DESC LIMIT 100').fetchall();c.close();return [dict(x) for x in rows]
 @app.get('/api/commands')
 def commands():
  c=db();rows=c.execute('SELECT cmd_id,server_id,action,status,result,created FROM commands ORDER BY cmd_id DESC LIMIT 50').fetchall();c.close();return [dict(x) for x in rows]
