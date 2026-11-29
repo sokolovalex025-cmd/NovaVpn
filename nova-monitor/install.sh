@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-[[ $EUID -eq 0 ]] || { echo "Run as root: sudo bash install.sh"; exit 1; }\n[[ -r /dev/tty ]] && exec </dev/tty
+[[ $EUID -eq 0 ]] || { echo "Run as root: sudo bash install.sh"; exit 1; }
+[[ -r /dev/tty ]] && exec </dev/tty
 BASE=https://raw.githubusercontent.com/sokolovalex025-cmd/NovaVpn/main/nova-monitor
 mkdir -p /tmp/nova-monitor-install
 cd /tmp/nova-monitor-install
