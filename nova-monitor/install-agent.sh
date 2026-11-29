@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 [[ $EUID -eq 0 ]] || { echo 'Run as root';exit 1; }
+URL="${1:-}";TOKEN="${2:-}";ID="${3:-}";NAME="${4:-}";COUNTRY="${5:-}";LAT="${6:-0}";LON="${7:-0}"
 cd "$(dirname "$0")";apt-get update;apt-get install -y python3 python3-venv
 mkdir -p /opt/nova-agent;install -m 0644 agent.py /opt/nova-agent/agent.py
 python3 -m venv /opt/nova-agent/venv;/opt/nova-agent/venv/bin/pip install psutil
