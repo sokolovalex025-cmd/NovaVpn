@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 [[ $EUID -eq 0 ]] || { echo 'Run as root';exit 1; }
-cd "$(dirname "$0")";apt-get update;apt-get install -y python3 python3-venv
+cd "$(dirname "$0")";apt-get update;apt-get install -y python3 python3-venv curl
 mkdir -p /opt/nova-monitor;install -m 0644 server.py /opt/nova-monitor/server.py\ncurl -fsSL https://raw.githubusercontent.com/sokolovalex025-cmd/NovaVpn/main/nova-monitor/update.sh -o /opt/nova-monitor/update.sh\nchmod 0755 /opt/nova-monitor/update.sh
 python3 -m venv /opt/nova-monitor/venv;/opt/nova-monitor/venv/bin/pip install --upgrade pip fastapi uvicorn
 TOKEN=${NOVA_TOKEN:-$(python3 -c 'import secrets;print(secrets.token_urlsafe(32))')}
