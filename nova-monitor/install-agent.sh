@@ -1,0 +1,39 @@
+#!/bin/bash
+set -euo pipefail
+if [[ $EUID -ne 0 ]]; then echo 'Run as root'; exit 1; fi
+apt-get update; apt-get install -y python3 python3-venv
+mkdir -p /opt/nova-agent
+cp agent.py /opt/nova-agent/agent.py
+python3 -m venv /opt/nova-agent/venv
+/opt/nova-agent/venv/bin/pip install psutil
+read -rp 'Central URL (e.g. https://monitor.example.com): ' URL
+read -rp 'Agent token: ' TOKEN
+read -rp 'Server ID (unique): ' ID
+read -rp 'Display name: ' NAME
+read -rp 'Country: ' COUNTRY
+read -rp 'Latitude: ' LAT
+read -rp 'Longitude: ' LON
+cat >/etc/nova-agent.env <<EOF
+NOVA_URL=$URL
+NOVA_TOKEN=$TOKEN
+NOVA_ID=$ID
+NOVA_NAME=$NAME
+NOVA_COUNTRY=$COUNTRY
+NOVA_LAT=$LAT
+NOVA_LON=$LON
+EOF
+chmod 600 /etc/nova-agent.env
+cat >/etc/systemd/system/nova-agent.service <<EOF
+[Unit]
+Description=NOVA Monitor Agent
+After=network.target
+[Service]
+EnvironmentFile=/etc/nova-agent.env
+ExecStart=/opt/nova-agent/venv/bin/python /opt/nova-agent/agent.py
+Restart=always
+RestartSec=5
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload; systemctl enable --now nova-agent
+echo 'Agent installed and running.'
