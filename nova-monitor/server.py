@@ -1,4 +1,4 @@
-import os,time,sqlite3,secrets,base64
+import os,time,sqlite3,secrets,base64,shlex
 from fastapi import FastAPI,HTTPException,Header,Request
 from fastapi.responses import HTMLResponse,Response,JSONResponse
 from pydantic import BaseModel
@@ -23,7 +23,7 @@ async def auth(request:Request,call_next):
 class Report(BaseModel):
  id:str;name:str;country:str='';lat:float=0;lon:float=0;ip:str='';cpu:float=0;ram:float=0;disk:float=0;rx_mbps:float=0;tx_mbps:float=0;uptime:float=0;services:dict={};ping_ms:float|None=None
 class CommandResult(BaseModel):
- cmd_id:int;result:str;ok:bool
+ cmd_id:int;server_id:str;result:str;ok:bool
 def telegram(msg):
  token=os.getenv('TG_TOKEN','');chat=os.getenv('TG_CHAT','')
  if not token or not chat:return
@@ -51,7 +51,9 @@ def agent_commands(server_id:str,authorization:str|None=Header(None)):
 @app.post('/api/agent/result')
 def agent_result(r:CommandResult,authorization:str|None=Header(None)):
  if not secrets.compare_digest(authorization or '', 'Bearer '+TOKEN):raise HTTPException(401,'Unauthorized')
- c=db();c.execute('UPDATE commands SET status=?,result=? WHERE cmd_id=?',( 'done' if r.ok else 'failed',r.result,r.cmd_id));c.commit();c.close();return {'ok':True}
+ c=db();row=c.execute('SELECT server_id,status FROM commands WHERE cmd_id=?',(r.cmd_id,)).fetchone();
+ if not row or row['server_id']!=r.server_id or row['status']!='sent':c.close();raise HTTPException(404,'Command not found or invalid result')
+ c.execute('UPDATE commands SET status=?,result=? WHERE cmd_id=?',( 'done' if r.ok else 'failed',r.result[:500],r.cmd_id));c.commit();c.close();return {'ok':True}
 @app.post('/api/command/{server_id}/{action}')
 def command(server_id:str,action:str):
  if action not in ['restart-xray','restart-openvpn','restart-amneziawg','restart-sing-box','restart-docker']:raise HTTPException(400,'Unsupported action')
@@ -72,7 +74,8 @@ def create_server(r:NewServer):
  token=TOKEN
  country=r.country.replace("'","")
  name=r.name.replace("'","")
- cmd=f"curl -fsSL https://raw.githubusercontent.com/sokolovalex025-cmd/NovaVpn/main/nova-monitor/install-agent.sh -o /tmp/nova-agent-install.sh && bash /tmp/nova-agent-install.sh '{base}' '{token}' '{ident}' '{name}' '{country}'"
+ args=[base,token,ident,name,country]
+ cmd='curl -fsSL https://raw.githubusercontent.com/sokolovalex025-cmd/NovaVpn/main/nova-monitor/install-agent.sh -o /tmp/nova-agent-install.sh && bash /tmp/nova-agent-install.sh '+ ' '.join(shlex.quote(a) for a in args)
  return {'id':ident,'command':cmd}
 @app.get('/api/servers')
 def servers():
