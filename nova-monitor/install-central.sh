@@ -7,7 +7,7 @@ apt-get update
 apt-get install -y python3 python3-venv curl nginx certbot python3-certbot-nginx
 mkdir -p /opt/nova-monitor
 install -m 0644 server.py /opt/nova-monitor/server.py
-curl -fsSL https://raw.githubusercontent.com/sokolovalex025-cmd/NovaVpn/main/nova-monitor/update.sh -o /opt/nova-monitor/update.sh
+curl -fsSL "https://raw.githubusercontent.com/sokolovalex025-cmd/NovaVpn/main/nova-monitor/update.sh?nocache=$(date +%s)" -o /opt/nova-monitor/update.sh
 chmod 0755 /opt/nova-monitor/update.sh
 python3 -m venv /opt/nova-monitor/venv
 /opt/nova-monitor/venv/bin/pip install --upgrade pip fastapi uvicorn
