@@ -2,20 +2,30 @@
 set -euo pipefail
 [[ $EUID -eq 0 ]] || { echo 'Run as root';exit 1; }
 [[ -r /dev/tty ]] && exec </dev/tty
-cd "$(dirname "$0")";apt-get update;apt-get install -y python3 python3-venv curl
-mkdir -p /opt/nova-monitor;install -m 0644 server.py /opt/nova-monitor/server.py
+cd "$(dirname "$0")"
+apt-get update
+apt-get install -y python3 python3-venv curl nginx certbot python3-certbot-nginx
+mkdir -p /opt/nova-monitor
+install -m 0644 server.py /opt/nova-monitor/server.py
 curl -fsSL https://raw.githubusercontent.com/sokolovalex025-cmd/NovaVpn/main/nova-monitor/update.sh -o /opt/nova-monitor/update.sh
 chmod 0755 /opt/nova-monitor/update.sh
-python3 -m venv /opt/nova-monitor/venv;/opt/nova-monitor/venv/bin/pip install --upgrade pip fastapi uvicorn
+python3 -m venv /opt/nova-monitor/venv
+/opt/nova-monitor/venv/bin/pip install --upgrade pip fastapi uvicorn
 TOKEN=${NOVA_TOKEN:-$(python3 -c 'import secrets;print(secrets.token_urlsafe(32))')}
 read -rp 'Dashboard username [admin]: ' USER;USER=${USER:-admin}
-read -rsp 'Dashboard password (12+ chars, letters/digits/._- only): ' PASS;echo
-[[ ${#PASS} -ge 12 && "$PASS" =~ ^[a-zA-Z0-9._-]+$ ]] || { echo 'Password format/length invalid';exit 1; }
+while true; do
+ read -rsp 'Dashboard password (12+ chars, letters/digits/._- only): ' PASS;echo
+ [[ ${#PASS} -ge 12 && "$PASS" =~ ^[a-zA-Z0-9._-]+$ ]] && break
+ echo 'Invalid password. Use at least 12 characters: letters, digits, dot, underscore or hyphen. Try again.'
+done
 read -rsp 'Telegram bot token (optional): ' TG_TOKEN;echo
-read -rp 'Public HTTPS dashboard URL (e.g. https://monitor.example.com): ' CENTRAL_URL
+read -rp 'Dashboard domain (e.g. monitor.example.com): ' DOMAIN
+DOMAIN=${DOMAIN#https://};DOMAIN=${DOMAIN#http://};DOMAIN=${DOMAIN%%/*}
+[[ "$DOMAIN" =~ ^[a-zA-Z0-9.-]+$ && "$DOMAIN" == *.* ]] || { echo 'Invalid domain';exit 1; }
+CENTRAL_URL="https://$DOMAIN"
 read -rp 'Telegram chat ID (optional): ' TG_CHAT
-printf '%s
-' "$TOKEN" >/opt/nova-monitor/token;chmod 600 /opt/nova-monitor/token
+read -rp 'Email for Let’s Encrypt (optional, for certificate notices): ' EMAIL
+printf '%s\n' "$TOKEN" >/opt/nova-monitor/token;chmod 600 /opt/nova-monitor/token
 cat >/etc/nova-monitor.env <<EOF
 NOVA_TOKEN=$TOKEN
 NOVA_USER=$USER
@@ -23,8 +33,8 @@ NOVA_PASS=$PASS
 NOVA_DB=/opt/nova-monitor/data.sqlite3
 TG_TOKEN=$TG_TOKEN
 TG_CHAT=$TG_CHAT
+NOVA_CENTRAL_URL=$CENTRAL_URL
 EOF
- echo "NOVA_CENTRAL_URL=$CENTRAL_URL" >> /etc/nova-monitor.env
 chmod 600 /etc/nova-monitor.env
 cat >/etc/systemd/system/nova-monitor.service <<'EOF'
 [Unit]
@@ -42,5 +52,32 @@ User=root
 [Install]
 WantedBy=multi-user.target
 EOF
-systemctl daemon-reload;systemctl enable --now nova-monitor
-echo 'Central installed, localhost port 8787. HTTPS reverse proxy required. Agent token: /opt/nova-monitor/token'
+# Automatically create Nginx reverse proxy placeholder (HTTP first, Certbot upgrades to HTTPS)
+cat >/etc/nginx/sites-available/nova-monitor <<EOF
+server {
+    listen 80;
+    listen [::]:80;
+    server_name $DOMAIN;
+    location / {
+        proxy_pass http://127.0.0.1:8787;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
+}
+EOF
+ln -sf /etc/nginx/sites-available/nova-monitor /etc/nginx/sites-enabled/nova-monitor
+rm -f /etc/nginx/sites-enabled/default
+nginx -t
+systemctl enable --now nginx
+systemctl daemon-reload
+systemctl enable --now nova-monitor
+if [[ -n "$EMAIL" ]]; then
+ certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos -m "$EMAIL" --redirect || echo 'Certificate setup failed. Check DNS and ports 80/443; HTTP proxy config remains.'
+else
+ certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos --register-unsafely-without-email --redirect || echo 'Certificate setup failed. Check DNS and ports 80/443; HTTP proxy config remains.'
+fi
+echo "NOVA Monitor installed. URL: $CENTRAL_URL"
+echo 'Agent token file: /opt/nova-monitor/token'
