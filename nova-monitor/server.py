@@ -11,6 +11,7 @@ def db():
  c.execute('CREATE TABLE IF NOT EXISTS history (id TEXT,ts REAL,cpu REAL,ram REAL,disk REAL,rx REAL,tx REAL)')
  c.execute('CREATE TABLE IF NOT EXISTS alerts (id TEXT,kind TEXT,ts REAL,PRIMARY KEY(id,kind))')
  c.execute('CREATE TABLE IF NOT EXISTS commands (cmd_id INTEGER PRIMARY KEY AUTOINCREMENT,server_id TEXT,action TEXT,status TEXT,result TEXT,created REAL)')
+ c.execute('CREATE TABLE IF NOT EXISTS agent_tokens (server_id TEXT PRIMARY KEY,token TEXT NOT NULL,created REAL)')
  c.commit();return c
 @app.middleware('http')
 async def auth(request:Request,call_next):
@@ -24,6 +25,10 @@ class Report(BaseModel):
  id:str;name:str;country:str='';lat:float=0;lon:float=0;ip:str='';cpu:float=0;ram:float=0;disk:float=0;rx_mbps:float=0;tx_mbps:float=0;uptime:float=0;services:dict={};ping_ms:float|None=None
 class CommandResult(BaseModel):
  cmd_id:int;server_id:str;result:str;ok:bool
+
+def verify_agent(server_id, authorization):
+ c=db();row=c.execute('SELECT token FROM agent_tokens WHERE server_id=?',(server_id,)).fetchone();c.close()
+ if not row or not secrets.compare_digest(authorization or '', 'Bearer '+row['token']): raise HTTPException(401,'Invalid agent credentials')
 def telegram(msg):
  token=os.getenv('TG_TOKEN','');chat=os.getenv('TG_CHAT','')
  if not token or not chat:return
@@ -33,7 +38,7 @@ def telegram(msg):
  except Exception as e:print('Telegram error',e)
 @app.post('/api/report')
 def report(r:Report,authorization:str|None=Header(None)):
- if not secrets.compare_digest(authorization or '', 'Bearer '+TOKEN):raise HTTPException(401,'Unauthorized')
+ verify_agent(r.id,authorization)
  now=time.time();c=db();payload=r.model_dump_json()
  c.execute('INSERT INTO servers VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,country=excluded.country,lat=excluded.lat,lon=excluded.lon,ip=excluded.ip,seen=excluded.seen,payload=excluded.payload',(r.id,r.name,r.country,r.lat,r.lon,r.ip,now,payload))
  c.execute('INSERT INTO history VALUES(?,?,?,?,?,?,?)',(r.id,now,r.cpu,r.ram,r.disk,r.rx_mbps,r.tx_mbps));c.execute('DELETE FROM history WHERE ts < ?',(now-7*86400,))
@@ -44,13 +49,13 @@ def report(r:Report,authorization:str|None=Header(None)):
  c.commit();c.close();return {'ok':True}
 @app.get('/api/agent/commands')
 def agent_commands(server_id:str,authorization:str|None=Header(None)):
- if not secrets.compare_digest(authorization or '', 'Bearer '+TOKEN):raise HTTPException(401,'Unauthorized')
+ verify_agent(server_id,authorization)
  c=db();rows=c.execute("SELECT cmd_id,action FROM commands WHERE server_id=? AND status='queued' ORDER BY cmd_id",(server_id,)).fetchall()
  for x in rows:c.execute("UPDATE commands SET status='sent' WHERE cmd_id=?",(x['cmd_id'],))
  c.commit();c.close();return [dict(x) for x in rows]
 @app.post('/api/agent/result')
 def agent_result(r:CommandResult,authorization:str|None=Header(None)):
- if not secrets.compare_digest(authorization or '', 'Bearer '+TOKEN):raise HTTPException(401,'Unauthorized')
+ verify_agent(r.server_id,authorization)
  c=db();row=c.execute('SELECT server_id,status FROM commands WHERE cmd_id=?',(r.cmd_id,)).fetchone();
  if not row or row['server_id']!=r.server_id or row['status']!='sent':c.close();raise HTTPException(404,'Command not found or invalid result')
  c.execute('UPDATE commands SET status=?,result=? WHERE cmd_id=?',( 'done' if r.ok else 'failed',r.result[:500],r.cmd_id));c.commit();c.close();return {'ok':True}
@@ -67,11 +72,12 @@ def create_server(r:NewServer):
  ident=(r.id or r.name.lower()).strip().replace(' ','-')
  ident=''.join(ch for ch in ident if ch.isalnum() or ch in '-_').strip('-_')[:40]
  if not ident: ident='nova-'+secrets.token_hex(4)
- c=db();exists=c.execute('SELECT 1 FROM servers WHERE id=?',(ident,)).fetchone();c.close()
- if exists: raise HTTPException(409,'Server ID already exists')
+ c=db();exists=c.execute('SELECT 1 FROM servers WHERE id=?',(ident,)).fetchone() or c.execute('SELECT 1 FROM agent_tokens WHERE server_id=?',(ident,)).fetchone()
+ if exists: c.close();raise HTTPException(409,'Server ID already exists')
  base=os.getenv('NOVA_CENTRAL_URL','').rstrip('/')
  if not base: raise HTTPException(400,'Set NOVA_CENTRAL_URL in central environment (HTTPS URL)')
- token=TOKEN
+ token=secrets.token_urlsafe(32)
+ c.execute('INSERT INTO agent_tokens(server_id,token,created) VALUES(?,?,?)',(ident,token,time.time()));c.commit();c.close()
  country=r.country.replace("'","")
  name=r.name.replace("'","")
  args=[base,token,ident,name,country]
