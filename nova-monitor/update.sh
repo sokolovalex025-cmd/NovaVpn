@@ -20,7 +20,8 @@ install -m 0644 "$TMP/server.py" "$DIR/server.py.new"
 mv -f "$DIR/server.py.new" "$DIR/server.py"
 systemctl restart nova-monitor
 sleep 3
-if systemctl is-active --quiet nova-monitor && curl -fsS --max-time 5 http://127.0.0.1:8787/api/version >/dev/null; then
+HTTP_CODE=$(curl -sS --max-time 5 -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/api/report || true)
+if systemctl is-active --quiet nova-monitor && [[ "$HTTP_CODE" == "405" || "$HTTP_CODE" == "422" ]]; then
  echo "NOVA Monitor updated successfully. Backup: $BACKUP"
 else
  echo "Update validation failed; rolling back"
