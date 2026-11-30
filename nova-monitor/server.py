@@ -13,14 +13,38 @@ def db():
  c.execute('CREATE TABLE IF NOT EXISTS commands (cmd_id INTEGER PRIMARY KEY AUTOINCREMENT,server_id TEXT,action TEXT,status TEXT,result TEXT,created REAL)')
  c.execute('CREATE TABLE IF NOT EXISTS agent_tokens (server_id TEXT PRIMARY KEY,token TEXT NOT NULL,created REAL)')
  c.commit();return c
+# Security middleware: Basic-auth brute-force throttling + response headers
+_AUTH_FAILS={}; _AUTH_LOCKS={}; _AUTH_WINDOW=600; _AUTH_LIMIT=8; _AUTH_LOCK=900
+_AGENT_PATHS={'/api/report','/api/agent/commands','/api/agent/result'}
 @app.middleware('http')
 async def auth(request:Request,call_next):
- if request.url.path in ['/api/report','/api/agent/commands','/api/agent/result']:return await call_next(request)
- hdr=request.headers.get('authorization','');expected='Basic '+base64.b64encode((USER+':'+PASS).encode()).decode()
- if not secrets.compare_digest(hdr,expected):
-  from starlette.responses import Response
-  return Response('Authentication required',401,headers={'WWW-Authenticate':'Basic'})
- return await call_next(request)
+ path=request.url.path
+ if path in _AGENT_PATHS:
+  response=await call_next(request)
+ else:
+  # App is only bound to loopback behind nginx; nginx overwrites X-Real-IP.
+  ip=request.headers.get('x-real-ip') or (request.client.host if request.client else 'unknown')
+  now=time.time()
+  if _AUTH_LOCKS.get(ip,0)>now:
+   response=Response('Too many failed login attempts. Try again later.',429,headers={'Retry-After':str(int(_AUTH_LOCKS[ip]-now))})
+  else:
+   hdr=request.headers.get('authorization','');expected='Basic '+base64.b64encode((USER+':'+PASS).encode()).decode()
+   if not secrets.compare_digest(hdr,expected):
+    failures=[t for t in _AUTH_FAILS.get(ip,[]) if now-t<_AUTH_WINDOW];failures.append(now);_AUTH_FAILS[ip]=failures
+    if len(failures)>=_AUTH_LIMIT:
+     _AUTH_LOCKS[ip]=now+_AUTH_LOCK;_AUTH_FAILS[ip]=[]
+     response=Response('Temporarily blocked after repeated failed logins.',429,headers={'Retry-After':str(_AUTH_LOCK)})
+    else:
+     response=Response('Authentication required',401,headers={'WWW-Authenticate':'Basic','Cache-Control':'no-store'})
+   else:
+    _AUTH_FAILS.pop(ip,None);_AUTH_LOCKS.pop(ip,None);response=await call_next(request)
+ # Security headers on all responses
+ response.headers.setdefault('X-Content-Type-Options','nosniff')
+ response.headers.setdefault('X-Frame-Options','DENY')
+ response.headers.setdefault('Referrer-Policy','same-origin')
+ response.headers.setdefault('Cache-Control','no-store')
+ response.headers.setdefault('Permissions-Policy','camera=(), microphone=(), geolocation=()')
+ return response
 class Report(BaseModel):
  id:str;name:str;country:str='';lat:float=0;lon:float=0;ip:str='';cpu:float=0;ram:float=0;disk:float=0;rx_mbps:float=0;tx_mbps:float=0;uptime:float=0;services:dict={};ping_ms:float|None=None
 class CommandResult(BaseModel):
